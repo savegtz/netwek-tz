@@ -136,7 +136,7 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
         paymentMethod: 'mobile_money',
         payerInfo: {
           userId: 'current_user_id',
-          name: 'Amina Kaunga',
+          name: currentUser?.displayName || 'Mteja wa Zenia',
           phoneNumber: '+255 755 123456',
         },
       });
@@ -460,7 +460,7 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
                           type="button"
                           onClick={() => {
                             friendshipService.sendFriendRequest(
-                              currentUser || ({ id: currentUid, displayName: 'Amina Kaunga' } as any),
+                              currentUser || ({ id: currentUid, displayName: 'Mwanachama wa Zenia' } as any),
                               { id: selectedProduct.sellerId, displayName: selectedProduct.sellerName }
                             );
                             setShopToast(`Ombi la urafiki limetumwa kwa ${selectedProduct.sellerName}! Mara tu atakapokubali mtaanza kuchati na kupigiana simu.`);
@@ -492,7 +492,7 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
                   const currentUid = currentUser?.id || 'current_user_id';
                   if (!friendshipService.areFriends(currentUid, selectedProduct.sellerId)) {
                     friendshipService.sendFriendRequest(
-                      currentUser || ({ id: currentUid, displayName: 'Amina Kaunga' } as any),
+                      currentUser || ({ id: currentUid, displayName: 'Mwanachama wa Zenia' } as any),
                       { id: selectedProduct.sellerId, displayName: selectedProduct.sellerName }
                     );
                     setShopToast(
@@ -518,7 +518,7 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
                   const sPhoto = selectedProduct.images[0];
                   if (!friendshipService.areFriends(currentUid, selectedProduct.sellerId)) {
                     friendshipService.sendFriendRequest(
-                      currentUser || ({ id: currentUid, displayName: 'Amina Kaunga' } as any),
+                      currentUser || ({ id: currentUid, displayName: 'Mwanachama wa Zenia' } as any),
                       { id: selectedProduct.sellerId, displayName: sName }
                     );
                     setShopToast(`Huwezi kumpigia simu ${sName} kabla hajawa rafiki yako. Ombi la urafiki limetumwa sasa!`);
@@ -545,7 +545,7 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
                   const sPhoto = selectedProduct.images[0];
                   if (!friendshipService.areFriends(currentUid, selectedProduct.sellerId)) {
                     friendshipService.sendFriendRequest(
-                      currentUser || ({ id: currentUid, displayName: 'Amina Kaunga' } as any),
+                      currentUser || ({ id: currentUid, displayName: 'Mwanachama wa Zenia' } as any),
                       { id: selectedProduct.sellerId, displayName: sName }
                     );
                     setShopToast(`Huwezi kumpigia video call ${sName} kabla hajawa rafiki yako. Ombi la urafiki limetumwa sasa!`);
@@ -687,7 +687,7 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
                   description: newProductDesc.trim() || 'Bidhaa mpya sokoni ya Zenia.',
                   images: [newProductPhoto || 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&auto=format&fit=crop&q=80'],
                   sellerId: currentUser?.id || 'current_user_id',
-                  sellerName: currentUser?.displayName || 'Amina Kaunga',
+                  sellerName: currentUser?.displayName || 'Muuzaji wa Zenia',
                   rating: 5.0,
                   reviewsCount: 1,
                   stock: 12,

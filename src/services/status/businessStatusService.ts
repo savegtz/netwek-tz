@@ -1,5 +1,4 @@
 import { StatusItem } from '../../types';
-import { isDemoModeActive } from '../user/userDirectoryService';
 
 export interface BusinessPromotionRecord {
   id: string;
@@ -32,8 +31,8 @@ const businessBroadcast =
     ? new BroadcastChannel('zenia_business_status_channel')
     : null;
 
-// Initial verified businesses (e.g. established brands)
-const DEFAULT_VERIFIED_AUTHORS: string[] = [
+// Known legacy demo business IDs (purged from local cache on load)
+const LEGACY_DEMO_AUTHORS: string[] = [
   'zebra_restaurant',
   'fresh_store_dar',
   'dar_food_fest',
@@ -42,65 +41,8 @@ const DEFAULT_VERIFIED_AUTHORS: string[] = [
   'vodacom_tz',
 ];
 
-// Initial mock promotions for admin demonstration
-const DEFAULT_PROMOTIONS: BusinessPromotionRecord[] = [
-  {
-    id: 'promo_zebra_01',
-    statusId: 'status_card_zebra_food',
-    authorId: 'zebra_restaurant',
-    authorName: 'Zebra Restaurant',
-    authorUsername: 'zebra_restaurant',
-    authorPhoto: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&auto=format&fit=crop&q=80',
-    mediaUrl: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=1200&auto=format&fit=crop&q=80',
-    text: '🔥 Chicken Burger Deluxe yetu maarufu imerejea! Masaki Dar es Salaam.',
-    type: 'food',
-    plan: 'boost_3d',
-    amount: 15000,
-    paymentMethod: 'M-Pesa',
-    phoneNumber: '0754123456',
-    transactionRef: 'MP2610178829',
-    status: 'approved',
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-    approvedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-    reviewedBy: 'savegamour@gmail.com',
-  },
-  {
-    id: 'promo_kuku_grill_02',
-    statusId: 'status_kuku_grill_promo',
-    authorId: 'user_kookoos_grill',
-    authorName: 'Kookoos Grill Masaki',
-    authorUsername: 'kookoos_grill',
-    authorPhoto: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500&auto=format&fit=crop&q=80',
-    mediaUrl: 'https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=1200&auto=format&fit=crop&q=80',
-    text: '🍗 Flame Grilled BBQ Chicken nusu na nzima kwa bei ya punguzo leo Masaki!',
-    type: 'food',
-    plan: 'standard_24h',
-    amount: 5000,
-    paymentMethod: 'Tigo Pesa',
-    phoneNumber: '0712987654',
-    transactionRef: 'TG991048201',
-    status: 'pending',
-    createdAt: new Date(Date.now() - 1800000).toISOString(),
-  },
-  {
-    id: 'promo_dar_events_03',
-    statusId: 'status_card_dar_concert',
-    authorId: 'events_dar',
-    authorName: 'Dar Events',
-    authorUsername: 'dar_events',
-    authorPhoto: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=500&auto=format&fit=crop&q=80',
-    mediaUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1200&auto=format&fit=crop&q=80',
-    text: 'Usiku wa Burudani Mlimani City Hall! Tiketi za VIP zinapatikana.',
-    type: 'event',
-    plan: 'sponsor_7d',
-    amount: 25000,
-    paymentMethod: 'M-Pesa',
-    phoneNumber: '0765998877',
-    transactionRef: 'MP2610173301',
-    status: 'pending',
-    createdAt: new Date(Date.now() - 900000).toISOString(),
-  },
-];
+const DEFAULT_VERIFIED_AUTHORS: string[] = [];
+const DEFAULT_PROMOTIONS: BusinessPromotionRecord[] = [];
 
 class BusinessStatusServiceImpl {
   private listeners: Set<() => void> = new Set();
@@ -141,19 +83,20 @@ class BusinessStatusServiceImpl {
       const raw = localStorage.getItem(STORAGE_KEY_PROMOTIONS);
       if (raw) {
         const parsed: BusinessPromotionRecord[] = JSON.parse(raw);
-        if (!isDemoModeActive()) {
-          return parsed.filter(
-            (p) =>
-              p.authorId !== 'zebra_restaurant' &&
-              p.statusId !== 'status_card_zebra_food' &&
-              p.statusId !== 'status_card_dar_concert' &&
-              !p.id.startsWith('promo_zebra_')
-          );
-        }
-        return parsed;
+        return parsed.filter(
+          (p) =>
+            p.authorId !== 'zebra_restaurant' &&
+            p.authorId !== 'user_kookoos_grill' &&
+            p.authorId !== 'events_dar' &&
+            p.statusId !== 'status_card_zebra_food' &&
+            p.statusId !== 'status_card_dar_concert' &&
+            !p.id.startsWith('promo_zebra_') &&
+            !p.id.startsWith('promo_kuku_grill_') &&
+            !p.id.startsWith('promo_dar_events_')
+        );
       }
     } catch {}
-    return isDemoModeActive() ? DEFAULT_PROMOTIONS : [];
+    return DEFAULT_PROMOTIONS;
   }
 
   private savePromotions() {
@@ -173,13 +116,10 @@ class BusinessStatusServiceImpl {
       const raw = localStorage.getItem(STORAGE_KEY_VERIFIED_AUTHORS);
       if (raw) {
         const arr = JSON.parse(raw);
-        if (!isDemoModeActive()) {
-          return new Set(arr.filter((a: string) => !DEFAULT_VERIFIED_AUTHORS.includes(a)));
-        }
-        return new Set(arr);
+        return new Set(arr.filter((a: string) => !LEGACY_DEMO_AUTHORS.includes(a)));
       }
     } catch {}
-    return new Set(isDemoModeActive() ? DEFAULT_VERIFIED_AUTHORS : []);
+    return new Set(DEFAULT_VERIFIED_AUTHORS);
   }
 
   private saveVerifiedAuthors() {

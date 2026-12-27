@@ -340,7 +340,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
         },
         {
           id: 'c3',
-          authorName: 'Amina Kaunga',
+          authorName: currentUser?.displayName || 'Mwanachama wa Zenia',
           authorHandle: 'amina_kaunga',
           authorPhoto: avatarAmina,
           text: 'Great work! Ingekuwa vizuri kuona pia Swahili language localization kwenye navigation.',
@@ -471,7 +471,7 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
       id: 'post_amina_bagamoyo',
       communityId: 'comm_creators_club',
       authorId: 'user_amina',
-      authorName: 'Amina Kaunga',
+      authorName: currentUser?.displayName || 'Mwanachama wa Zenia',
       authorHandle: 'amina_kaunga',
       authorRole: 'Visual Artist & Creative Director · Dar',
       authorBadgeNumber: '9',

@@ -3,8 +3,6 @@ import { db, auth } from '../firebase/config';
 import { UserProfile } from '../../types';
 import { userService } from './userService';
 import { normalizeUserId, friendshipService, SAVEGAMOUR_CANONICAL_ID } from './friendshipService';
-import freshKkAvatar from '../../assets/images/fresh_kk_avatar_1791078365294.jpg';
-import aminaAvatar from '../../assets/images/amina_avatar_1790280951312.jpg';
 
 /**
  * Intelligent User Deduplication:
@@ -143,108 +141,25 @@ export const PRIMARY_SAVEGAMOUR_PROFILE: UserProfile = {
 };
 
 /**
- * Check if demo/sample data mode is enabled.
- * Defaults to FALSE (Clean Production Mode) so only real users exist.
+ * Demo mode is permanently disabled — only real Firebase users exist.
  */
-export const isDemoModeActive = (): boolean => {
-  try {
-    return localStorage.getItem('zenia_demo_mode_active') === 'true';
-  } catch {
-    return false;
-  }
-};
+export const isDemoModeActive = (): boolean => false;
 
-export const setDemoModeActive = (active: boolean): void => {
+export const setDemoModeActive = (_active: boolean): void => {
   try {
-    localStorage.setItem('zenia_demo_mode_active', active ? 'true' : 'false');
+    localStorage.removeItem('zenia_demo_mode_active');
     window.dispatchEvent(new Event('zenia_demo_mode_changed'));
   } catch {}
 };
 
-/**
- * Mock demo profiles for UI testing and visual design previews.
- * Only loaded when Demo Mode is explicitly turned on by the Admin.
- */
-export const DEMO_PREVIEW_USERS: UserProfile[] = [
-  {
-    id: 'user_fresh_kk',
-    email: 'fresh.kk@zenia.app',
-    displayName: 'Fresh kk',
-    username: 'fresh_kk',
-    photoURL: freshKkAvatar,
-    bio: 'Muuzaji wa Vifaa vya Kielektroniki | Kariakoo, Dar es Salaam 📱',
-    accountType: 'business',
-    verified: true,
-    followersCount: 18400,
-    followingCount: 310,
-    postsCount: 420,
-    isOnline: false,
-    lastSeen: 'Dakika 45 zilizopita',
-    walletBalance: 485000,
-    role: 'user',
-  },
-  {
-    id: 'user_sarah_m',
-    email: 'sarah@soundwave.tz',
-    displayName: 'Sarah Mwangi',
-    username: 'sarah_m',
-    photoURL: '/assets/images/sarah_avatar_1790802224123.jpg',
-    bio: 'Mjasiriamali & Mbunifu wa Mitindo | Dar es Salaam ✨',
-    accountType: 'creator',
-    verified: true,
-    followersCount: 8900,
-    followingCount: 412,
-    postsCount: 310,
-    isOnline: false,
-    lastSeen: 'Masaa 2 yaliyopita',
-    walletBalance: 125000,
-    role: 'user',
-  },
-  {
-    id: 'user_alex_k',
-    email: 'alex.kanyama@zenia.app',
-    displayName: 'Alex Kanyama',
-    username: 'alex_k',
-    photoURL: '/assets/images/alex_avatar_1790802235334.jpg',
-    bio: 'Mhandisi wa Programu & Tech Enthusiast 💻',
-    accountType: 'personal',
-    verified: false,
-    followersCount: 890,
-    followingCount: 140,
-    postsCount: 45,
-    isOnline: false,
-    lastSeen: '2h ago',
-    walletBalance: 15000,
-    role: 'user',
-  },
-  {
-    id: 'user_juma_rashid',
-    email: 'juma.rashid@zenia.app',
-    displayName: 'Juma Rashid',
-    username: 'juma_r',
-    photoURL: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
-    bio: 'Dereva wa Zenia Ride & Courier | Huduma ya Haraka 🚗',
-    accountType: 'personal',
-    verified: true,
-    followersCount: 430,
-    followingCount: 85,
-    postsCount: 18,
-    isOnline: false,
-    lastSeen: 'Jana',
-    walletBalance: 92000,
-    role: 'user',
-  },
-];
+export const DEMO_PREVIEW_USERS: UserProfile[] = [];
 
 /**
- * Known authoritative seeds:
- * In clean production mode, only the Admin profile is seeded.
- * When real users register via Firebase Authentication, they join dynamically.
+ * Only the primary Admin profile is retained as an authoritative seed.
+ * All other users come strictly from Firebase Authentication & Firestore.
  */
 export const getActiveSeeds = (): UserProfile[] => {
-  return isDemoModeActive()
-    ? [PRIMARY_ADMIN_PROFILE, ...DEMO_PREVIEW_USERS]
-    : [PRIMARY_ADMIN_PROFILE];
+  return [PRIMARY_ADMIN_PROFILE];
 };
 
 export const FIREBASE_AUTH_USERS_SEEDS: UserProfile[] = [PRIMARY_ADMIN_PROFILE];

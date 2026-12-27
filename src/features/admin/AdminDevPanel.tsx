@@ -182,21 +182,12 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
     setTimeout(() => setToastMessage(null), 3200);
   };
 
-  // Demo Mode State (Defaults to Clean Production Mode)
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => isDemoModeActive());
   const [isPurgingDemo, setIsPurgingDemo] = useState(false);
 
-  // 1. USERS STATE
-  const [usersList, setUsersList] = useState<UserProfile[]>(() => {
-    try {
-      const saved = localStorage.getItem('zenia_admin_users_list');
-      if (saved && isDemoModeActive()) {
-        const parsed: UserProfile[] = JSON.parse(saved);
-        return deduplicateUsers(parsed.filter((u) => !userService.isUserDeleted(u)));
-      }
-    } catch {}
-    return userDirectoryService.getAllUsers();
-  });
+  // 1. USERS STATE (always live, never cached demo list)
+  const [usersList, setUsersList] = useState<UserProfile[]>(() =>
+    userDirectoryService.getAllUsers()
+  );
 
   const [isCleaningDuplicates, setIsCleaningDuplicates] = useState(false);
   const [cleanResult, setCleanResult] = useState<string | null>(null);
@@ -228,15 +219,14 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
     setIsPurgingDemo(true);
     try {
       const res = await userDirectoryService.purgeDemoDataFromFirestore();
-      setUsersList([PRIMARY_ADMIN_PROFILE]);
+      setUsersList(userDirectoryService.getAllUsers());
       setProductsList([]);
       setPayoutRequests([]);
       setActiveSpacesList([]);
       setModerationReports([]);
-      setIsDemoMode(false);
       setDemoModeActive(false);
       showToast(
-        `Mfumo umesafishwa kikamilifu! Akaunti ${res.deletedCount} za mfano zimeondolewa. Umebaki wewe Admin (${PRIMARY_ADMIN_EMAIL}) tu! ✨`
+        `Mfumo umesafishwa! Akaunti ${res.deletedCount} za majaribio zimeondolewa.`
       );
     } catch (e) {
       showToast('Hitilafu wakati wa kusafisha: ' + (e as Error).message);
@@ -272,20 +262,6 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
     }
   };
 
-  const handleToggleDemoMode = async () => {
-    const nextMode = !isDemoMode;
-    setIsDemoMode(nextMode);
-    setDemoModeActive(nextMode);
-
-    if (!nextMode) {
-      await handlePurgeDemoData();
-    } else {
-      setProductsList(INITIAL_PRODUCTS);
-      setUsersList(userDirectoryService.getAllUsers());
-      showToast('Hali ya Majaribio (Demo Preview Mode) imewashwa.');
-    }
-  };
-
   // Subscribe to live user directory (Firebase Auth & Firestore users)
   useEffect(() => {
     const unsub = userDirectoryService.subscribe((users) => {
@@ -300,64 +276,18 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
     } catch {}
   }, [usersList]);
 
-  // 2. PRODUCTS STATE
-  const [productsList, setProductsList] = useState<ProductItem[]>(() =>
-    isDemoModeActive() ? INITIAL_PRODUCTS : []
-  );
+  // 2. PRODUCTS STATE (live only)
+  const [productsList, setProductsList] = useState<ProductItem[]>([]);
   const [productSearch, setProductSearch] = useState('');
 
-  // 3. FINANCE & PAYOUTS STATE
-  const [payoutRequests, setPayoutRequests] = useState<PayoutRequest[]>(() =>
-    isDemoModeActive()
-      ? [
-          {
-            id: 'po_1',
-            sellerName: 'Fresh kk',
-            amount: 250000,
-            currency: 'TZS',
-            method: 'M-Pesa',
-            accountNumber: '+255 714 892 012',
-            status: 'pending',
-            createdAt: 'Leo, 10:30 AM',
-          },
-        ]
-      : []
-  );
+  // 3. FINANCE & PAYOUTS STATE (live only)
+  const [payoutRequests, setPayoutRequests] = useState<PayoutRequest[]>([]);
 
-  // 4. MODERATION STATE
-  const [moderationReports, setModerationReports] = useState<ModerationReport[]>(() =>
-    isDemoModeActive()
-      ? [
-          {
-            id: 'rep_1',
-            reporterName: 'Alex Kanyama',
-            targetUserName: 'Baraka Moto',
-            reason: 'Ujumbe wa utapeli na viungo hatarishi (Phishing Link)',
-            targetContent: '"Bofya hapa kupata pesa za bure TZS 500,000 sasa hivi!"',
-            contentType: 'message',
-            status: 'pending',
-            createdAt: 'Dakika 15 zilizopita',
-          },
-        ]
-      : []
-  );
+  // 4. MODERATION STATE (live only)
+  const [moderationReports, setModerationReports] = useState<ModerationReport[]>([]);
 
-  // 5. LIVE SPACES STATE
-  const [activeSpacesList, setActiveSpacesList] = useState<any[]>(() =>
-    isDemoModeActive()
-      ? [
-          {
-            id: 'space_live_1',
-            title: 'Kariakoo Tech & Business Talk 🇹🇿',
-            hostName: 'Fresh kk',
-            listenersCount: 42,
-            speakersCount: 3,
-            isLive: true,
-            startedAt: 'Dakika 35 zilizopita',
-          },
-        ]
-      : []
-  );
+  // 5. LIVE SPACES STATE (live only)
+  const [activeSpacesList, setActiveSpacesList] = useState<any[]>([]);
 
   // 6. SYSTEM BROADCAST STATE
   const [broadcastTitle, setBroadcastTitle] = useState('');
@@ -857,43 +787,23 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
           {/* TAB 1: DASHIBODI KUU (OVERVIEW & 11 ADVANCED ANALYTICS KPIS + LIVE ACTIVITY FEED) */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              {/* PRODUCTION CLEAN VS DEMO MODE CONTROL BANNER */}
-              <div
-                className={`p-4 rounded-3xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md ${
-                  isDemoMode
-                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-                }`}
-              >
+              {/* PRODUCTION LIVE BANNER */}
+              <div className="p-4 rounded-3xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md bg-emerald-500/10 border-emerald-500/30 text-emerald-200">
                 <div className="flex items-center gap-3">
-                  <div
-                    className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                      isDemoMode ? 'bg-amber-500/25 text-amber-300' : 'bg-emerald-500/25 text-emerald-300'
-                    }`}
-                  >
+                  <div className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 bg-emerald-500/25 text-emerald-300">
                     <Shield className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-white">
-                        {isDemoMode
-                          ? 'Hali ya Majaribio (Demo Mode Iko Wazi)'
-                          : 'Hali Halisi ya Uzalishaji (Clean Production Mode)'}
+                        Hali Halisi (Live Production)
                       </span>
-                      <span
-                        className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase font-mono ${
-                          isDemoMode
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        }`}
-                      >
-                        {isDemoMode ? 'Demo Preview' : 'Live & Clean'}
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        Live & Clean
                       </span>
                     </div>
                     <p className="text-xs text-slate-300 mt-1">
-                      {isDemoMode
-                        ? 'Data za mfano zinaonekana kwa ajili ya majaribio ya UI. Bonyeza "Weka Hali Halisi" ili kusafisha na kubaki na Admin tu.'
-                        : `Mfumo umeanza msafi. Mtumiaji pekee aliyepo sasa ni Admin (${PRIMARY_ADMIN_EMAIL}). Watumiaji wapya wakishajisajili wataonekana moja kwa moja!`}
+                      Data zote za majaribio zimeondolewa. Mfumo unaonesha akaunti halisi zilizopo kwenye Firebase pekee.
                     </p>
                   </div>
                 </div>
@@ -901,22 +811,10 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                 <div className="flex items-center gap-2 self-end sm:self-center shrink-0 flex-wrap">
                   <button
                     type="button"
-                    onClick={handleToggleDemoMode}
-                    disabled={isPurgingDemo}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                      isDemoMode
-                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-400'
-                        : 'bg-white/10 hover:bg-white/15 text-slate-200 border-white/20'
-                    }`}
-                  >
-                    {isDemoMode ? '🧹 Weka Hali Halisi' : '👁️ Onyesha Mifano (Demo)'}
-                  </button>
-                  <button
-                    type="button"
                     onClick={handlePurgeDemoData}
                     disabled={isPurgingDemo}
                     className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 transition-all flex items-center gap-1.5 disabled:opacity-50"
-                    title="Futa data zote za majaribio na kubaki na Admin pekee"
+                    title="Safisha mabaki yoyote ya majaribio kwenye Firestore"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{isPurgingDemo ? 'Inasafisha...' : 'Safisha Mfumo'}</span>
@@ -945,7 +843,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     </div>
                     <div className="text-xl sm:text-2xl font-black text-white mt-1">
-                      {isDemoMode ? 248 : usersList.filter((u) => u.isOnline).length || 1}
+                      {usersList.filter((u) => u.isOnline).length || 0}
                     </div>
                     <span className="text-[10px] text-emerald-400 font-medium mt-0.5 block">
                       Mtandaoni kwa sasa (Online)
@@ -956,7 +854,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-blue-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">DAU (Daily Active)</span>
                     <div className="text-xl sm:text-2xl font-black text-blue-300 mt-1">
-                      {isDemoMode ? '1,482' : usersList.length}
+                      {usersList.length}
                     </div>
                     <span className="text-[10px] text-blue-400 font-medium mt-0.5 block">
                       Watumiaji waliosajiliwa
@@ -967,7 +865,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-indigo-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">MAU (Monthly Active)</span>
                     <div className="text-xl sm:text-2xl font-black text-indigo-300 mt-1">
-                      {isDemoMode ? '14,290' : usersList.length}
+                      {usersList.length}
                     </div>
                     <span className="text-[10px] text-indigo-400 font-medium mt-0.5 block">
                       Watumiaji hai mwezi huu
@@ -978,7 +876,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-emerald-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">Usajili Mpya Leo</span>
                     <div className="text-xl sm:text-2xl font-black text-emerald-300 mt-1">
-                      {isDemoMode ? '+38' : `+${usersList.length}`}
+                      {usersList.length}
                     </div>
                     <span className="text-[10px] text-emerald-400 font-medium mt-0.5 block">
                       Wamejiunga kupitia Auth
@@ -989,7 +887,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-amber-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">Total GMV (Soko)</span>
                     <div className="text-xl sm:text-2xl font-black text-amber-300 mt-1">
-                      {isDemoMode ? 'TZS 184.5M' : 'TZS 0'}
+                      TZS 0
                     </div>
                     <span className="text-[10px] text-amber-400 font-medium mt-0.5 block">
                       Mauzo ya jumla ya sokoni
@@ -1000,7 +898,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-emerald-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">Mapato ya Mfumo</span>
                     <div className="text-xl sm:text-2xl font-black text-emerald-300 mt-1">
-                      {isDemoMode ? 'TZS 4.61M' : 'TZS 0'}
+                      TZS 0
                     </div>
                     <span className="text-[10px] text-emerald-400 font-medium mt-0.5 block">
                       Ada za huduma (Commissions)
@@ -1011,7 +909,7 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-cyan-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">Miamala ya Pochi</span>
                     <div className="text-xl sm:text-2xl font-black text-cyan-300 mt-1">
-                      {isDemoMode ? '3,920' : '0'}
+                      0
                     </div>
                     <span className="text-[10px] text-cyan-400 font-medium mt-0.5 block">
                       Uhamisho & malipo ya P2P
@@ -1044,10 +942,10 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[#12162A] border border-sky-500/20 shadow-sm">
                     <span className="text-[11px] font-bold text-slate-400 uppercase">AI Requests Leo</span>
                     <div className="text-xl sm:text-2xl font-black text-sky-300 mt-1">
-                      {isDemoMode ? '1,842' : '12'}
+                      0
                     </div>
                     <span className="text-[10px] text-sky-400 font-medium mt-0.5 block">
-                      Gemini 2.5 Flash calls
+                      Zenia AI requests
                     </span>
                   </div>
 
@@ -1123,30 +1021,6 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
                 </div>
               </div>
 
-              {/* Database Quick Actions */}
-              <div className="p-5 rounded-3xl bg-[#0F1326] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
-                    <Database className="w-4 h-4 text-cyan-400" />
-                    <span>Hifadhidata ya Awali (Database Seeding)</span>
-                  </h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Weka data za sampuli za bidhaa, mazungumzo ya Fresh kk, hadithi za status na matukio.
-                  </p>
-                  {seedResult && (
-                    <p className="text-xs text-emerald-300 font-bold mt-2">{seedResult}</p>
-                  )}
-                </div>
-
-                <button
-                  onClick={handleSeedDatabase}
-                  disabled={seeding}
-                  className="px-5 py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-cyan-500/20 active:scale-95 transition-all shrink-0"
-                >
-                  <RefreshCw className={`w-4 h-4 ${seeding ? 'animate-spin' : ''}`} />
-                  <span>{seeding ? 'Inapanda Data...' : 'Panda Data Zote (Seed DB)'}</span>
-                </button>
-              </div>
             </div>
           )}
 

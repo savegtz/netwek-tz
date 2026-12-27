@@ -6,7 +6,6 @@ import { userService } from '../../../services/user/userService';
 import { friendshipService, matchesUser } from '../../../services/user/friendshipService';
 import { userDirectoryService, deduplicateUsers, FIREBASE_AUTH_USERS_SEEDS } from '../../../services/user/userDirectoryService';
 import { isUserOnline, formatUserLastSeen } from '../../../services/user/presenceService';
-import freshKkAvatar from '../../../assets/images/fresh_kk_avatar_1791078365294.jpg';
 
 interface StartNewChatModalProps {
   isOpen: boolean;

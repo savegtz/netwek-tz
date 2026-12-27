@@ -23,7 +23,7 @@ interface EventsViewProps {
 }
 
 export const EventsView: React.FC<EventsViewProps> = ({ onBack }) => {
-  const [event, setEvent] = useState<EventItem>(INITIAL_EVENTS[0]);
+  const [event] = useState<EventItem | null>(INITIAL_EVENTS[0] ?? null);
   const [selectedTier, setSelectedTier] = useState<'general' | 'vip'>('general');
   const [quantity, setQuantity] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -33,6 +33,29 @@ export const EventsView: React.FC<EventsViewProps> = ({ onBack }) => {
     qrCode: string;
     total: number;
   } | null>(null);
+
+  if (!event) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center bg-[#080B12] text-white px-6 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-[#0F1420] border border-white/[0.08] flex items-center justify-center mb-4">
+          <Calendar className="w-6 h-6 text-cyan-400" />
+        </div>
+        <h3 className="text-base font-bold text-white mb-1">Hakuna matukio bado</h3>
+        <p className="text-xs text-slate-400 max-w-xs leading-relaxed">
+          Matukio na matamasha mapya yataonekana hapa pindi yatakapowekwa.
+        </p>
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="mt-5 px-4 py-2 rounded-xl bg-[#0F1420] hover:bg-[#151B2B] border border-white/[0.08] text-xs font-semibold text-slate-200 transition-colors"
+          >
+            Rudi nyuma
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const price = selectedTier === 'general' ? event.generalAdmissionPrice : event.vipPrice;
   const totalPrice = price * quantity;
@@ -47,7 +70,7 @@ export const EventsView: React.FC<EventsViewProps> = ({ onBack }) => {
         paymentMethod: 'mobile_money',
         payerInfo: {
           userId: 'current_user_id',
-          name: 'Amina Kaunga',
+          name: 'Mteja wa Zenia',
         },
       });
 
@@ -69,7 +92,7 @@ export const EventsView: React.FC<EventsViewProps> = ({ onBack }) => {
   return (
     <div className="w-full h-full flex flex-col bg-[#080B12] text-white flex-1 pb-6 select-none overflow-y-auto overscroll-contain">
       <div className="max-w-4xl mx-auto w-full flex flex-col flex-1">
-      {/* Hero Banner (Matching Music Festival 2026 Screenshot Screen 9) */}
+      {/* Hero Banner */}
       <div className="relative h-64 w-full bg-black">
         <SafeImage
           src={event.bannerUrl}

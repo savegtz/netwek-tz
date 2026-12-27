@@ -95,51 +95,7 @@ class CallHistoryServiceImpl {
   }
 
   private getDefaultHistory(): CallRecord[] {
-    const defaults: CallRecord[] = [
-      {
-        id: 'hist_1',
-        callId: 'call_seed_1',
-        remoteUserId: 'user_fresh_kk',
-        remoteUserName: 'Fresh kk',
-        remoteUserAvatar: '/assets/images/fresh_kk_avatar_1791078365294.jpg',
-        callType: 'video',
-        direction: 'incoming',
-        status: 'connected',
-        durationSeconds: 142,
-        timestamp: 'Leo, 11:42 Asubuhi',
-      },
-      {
-        id: 'hist_2',
-        callId: 'call_seed_2',
-        remoteUserId: 'user_alex',
-        remoteUserName: 'Alex Mwangi',
-        remoteUserAvatar: '/assets/images/alex_portrait_1791059432462.jpg',
-        callType: 'voice',
-        direction: 'missed',
-        status: 'missed',
-        durationSeconds: 0,
-        timestamp: 'Leo, 09:15 Asubuhi',
-        note: 'Simu imekosekana',
-      },
-      {
-        id: 'hist_3',
-        callId: 'call_seed_3',
-        remoteUserId: 'user_amina',
-        remoteUserName: 'Amina Kaunga',
-        remoteUserAvatar: '/assets/images/amina_avatar_1790280951312.jpg',
-        callType: 'voice',
-        direction: 'outgoing',
-        status: 'connected',
-        durationSeconds: 310,
-        timestamp: 'Jana, 16:20 Jioni',
-      },
-    ];
-
-    return defaults.filter((call) => {
-      if (userService.isIdentifierDeleted(call.remoteUserId)) return false;
-      if (userService.isIdentifierDeleted(call.remoteUserName)) return false;
-      return true;
-    });
+    return [];
   }
 }
 
