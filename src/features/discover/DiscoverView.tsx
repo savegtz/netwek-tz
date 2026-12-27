@@ -32,6 +32,7 @@ import { UserProfile, isUserAdmin } from '../../types';
 
 interface DiscoverViewProps {
   currentUser?: UserProfile | null;
+  initialPeopleFilter?: 'all' | 'friends' | 'requests';
   onSelectCategory: (category: string) => void;
   onSelectTrendingItem: (id: string, type: string) => void;
   onStartChatWithUser?: (user: {
@@ -53,6 +54,7 @@ interface DiscoverViewProps {
 
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   currentUser,
+  initialPeopleFilter,
   onSelectCategory,
   onSelectTrendingItem,
   onStartChatWithUser,
@@ -60,7 +62,16 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChip, setActiveChip] = useState<'people' | 'trending' | 'nearby'>('people');
-  const [peopleFilter, setPeopleFilter] = useState<'all' | 'friends' | 'requests'>('all');
+  const [peopleFilter, setPeopleFilter] = useState<'all' | 'friends' | 'requests'>(
+    initialPeopleFilter || 'all'
+  );
+
+  useEffect(() => {
+    if (initialPeopleFilter) {
+      setActiveChip('people');
+      setPeopleFilter(initialPeopleFilter);
+    }
+  }, [initialPeopleFilter]);
   const [, setRefreshTick] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
@@ -153,12 +164,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     const status = friendshipService.getFriendshipStatus(effectiveCurrentUserId, p.id);
     if (status === 'pending_received') return true;
     return pendingReceived.some((req) => {
-      const senderId = req.requestedBy || req.senderDetails?.id || req.userA;
+      const { senderId, senderDetails } = friendshipService.getRequestParties(req);
       return (
         matchesUser(senderId, p.id, p) ||
         (Boolean(p.email) &&
-          Boolean(req.senderDetails?.email) &&
-          p.email!.toLowerCase() === req.senderDetails!.email!.toLowerCase())
+          Boolean(senderDetails?.email) &&
+          p.email!.toLowerCase() === senderDetails!.email!.toLowerCase())
       );
     });
   });
@@ -503,12 +514,17 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         /* State 2: Received Friend Request -> Accept / Decline */
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => {
-                              friendshipService.acceptFriendRequest(
+                            onClick={async () => {
+                              const ok = await friendshipService.acceptFriendRequest(
                                 effectiveCurrentUserId,
-                                person.id
+                                person.id,
+                                { senderEmail: person.email }
                               );
-                              showToast(`Umethibitisha urafiki na ${person.displayName}! Sasa mnaweza kuchat na kupigiana simu.`);
+                              showToast(
+                                ok
+                                  ? `Umethibitisha urafiki na ${person.displayName}! Sasa mnaweza kuchat na kupigiana simu.`
+                                  : `Imeshindikana kukubali ombi la ${person.displayName}. Tafadhali jaribu tena.`
+                              );
                             }}
                             className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all"
                           >
@@ -517,12 +533,17 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                           </button>
 
                           <button
-                            onClick={() => {
-                              friendshipService.declineFriendRequest(
+                            onClick={async () => {
+                              const ok = await friendshipService.declineFriendRequest(
                                 effectiveCurrentUserId,
-                                person.id
+                                person.id,
+                                { senderEmail: person.email }
                               );
-                              showToast(`Ombi la ${person.displayName} limekataliwa.`);
+                              showToast(
+                                ok
+                                  ? `Ombi la ${person.displayName} limekataliwa.`
+                                  : `Imeshindikana kukataa ombi la ${person.displayName}. Tafadhali jaribu tena.`
+                              );
                             }}
                             className="py-1.5 px-3 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 border border-white/10 text-xs font-semibold active:scale-95 transition-all"
                           >

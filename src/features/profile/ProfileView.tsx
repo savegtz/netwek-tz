@@ -1948,15 +1948,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 ) : (
                   pendingReceived.map((req) => {
-                    const senderId = req.requestedBy || (!matchesUser(currentUid, req.userA) ? req.userA : req.userB);
+                    const { senderId, senderDetails } = friendshipService.getRequestParties(req);
                     const senderContact = getContactInfo(senderId);
                     const sender = {
                       displayName:
-                        req.senderDetails?.displayName && req.senderDetails.displayName !== 'Mwanachama wa Zenia'
-                          ? req.senderDetails.displayName
-                          : senderContact.displayName || req.senderDetails?.displayName || 'Mwanachama wa Zenia',
-                      username: req.senderDetails?.username || senderContact.username || 'user',
-                      photoURL: req.senderDetails?.photoURL || senderContact.photoURL,
+                        senderDetails?.displayName && senderDetails.displayName !== 'Mwanachama wa Zenia'
+                          ? senderDetails.displayName
+                          : senderContact.displayName || senderDetails?.displayName || 'Mwanachama wa Zenia',
+                      username: senderDetails?.username || senderContact.username || 'user',
+                      photoURL: senderDetails?.photoURL || senderContact.photoURL,
+                      email: senderDetails?.email || ('email' in senderContact ? senderContact.email : undefined),
                     };
                     return (
                       <div
@@ -1983,9 +1984,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
-                            onClick={() => {
-                              friendshipService.acceptFriendRequest(currentUid, senderId);
-                              showToast(`Umethibitisha urafiki na ${sender.displayName}! Mnaweza kuchati sasa.`);
+                            onClick={async () => {
+                              const ok = await friendshipService.acceptFriendRequest(currentUid, senderId, {
+                                friendshipId: req.id,
+                                senderEmail: sender.email,
+                              });
+                              showToast(
+                                ok
+                                  ? `Umethibitisha urafiki na ${sender.displayName}! Mnaweza kuchati sasa.`
+                                  : `Imeshindikana kukubali ombi. Tafadhali jaribu tena.`
+                              );
                             }}
                             className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1 shadow-md active:scale-95 transition-all"
                           >
@@ -1993,9 +2001,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                             <span>Kubali</span>
                           </button>
                           <button
-                            onClick={() => {
-                              friendshipService.declineFriendRequest(currentUid, senderId);
-                              showToast(`Ombi limekataliwa.`);
+                            onClick={async () => {
+                              const ok = await friendshipService.declineFriendRequest(currentUid, senderId, {
+                                friendshipId: req.id,
+                                senderEmail: sender.email,
+                              });
+                              showToast(ok ? `Ombi limekataliwa.` : `Imeshindikana kukataa ombi. Tafadhali jaribu tena.`);
                             }}
                             className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 text-xs font-semibold active:scale-95 transition-all"
                           >
@@ -2022,15 +2033,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   </div>
                 ) : (
                   pendingSent.map((req) => {
-                    const receiverId = !matchesUser(currentUid, req.userA) ? req.userA : req.userB;
+                    const { receiverId, receiverDetails } = friendshipService.getRequestParties(req);
                     const receiverContact = getContactInfo(receiverId);
                     const receiver = {
                       displayName:
-                        req.receiverDetails?.displayName && req.receiverDetails.displayName !== 'Mwanachama wa Zenia'
-                          ? req.receiverDetails.displayName
-                          : receiverContact.displayName || req.receiverDetails?.displayName || 'Mwanachama wa Zenia',
-                      username: req.receiverDetails?.username || receiverContact.username || 'user',
-                      photoURL: req.receiverDetails?.photoURL || receiverContact.photoURL,
+                        receiverDetails?.displayName && receiverDetails.displayName !== 'Mwanachama wa Zenia'
+                          ? receiverDetails.displayName
+                          : receiverContact.displayName || receiverDetails?.displayName || 'Mwanachama wa Zenia',
+                      username: receiverDetails?.username || receiverContact.username || 'user',
+                      photoURL: receiverDetails?.photoURL || receiverContact.photoURL,
                     };
                     return (
                       <div

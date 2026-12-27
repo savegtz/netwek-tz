@@ -19,12 +19,14 @@ import {
   Sliders,
   Sparkles,
   Zap,
+  UserCheck,
 } from 'lucide-react';
 import { NotificationItem, UserProfile } from '../../types';
 import { INITIAL_NOTIFICATIONS } from '../../services/seed/initialData';
 import { SafeImage } from '../../components/SafeImage';
 import { PushNotificationStudioModal } from './PushNotificationStudioModal';
 import { pushNotificationService } from '../../services/notifications/pushNotificationService';
+import { friendshipService } from '../../services/user/friendshipService';
 
 interface NotificationsViewProps {
   onBack?: () => void;
@@ -87,6 +89,12 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
   const [activeTab, setActiveTab] = useState<'All' | 'Messages' | 'Social' | 'System'>('All');
   const [isPushStudioOpen, setIsPushStudioOpen] = useState(false);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [, setFriendshipTick] = useState(0);
+
+  useEffect(() => {
+    return friendshipService.subscribe(() => setFriendshipTick((t) => t + 1));
+  }, []);
 
   // Synchronize native PWA App Badge with unread count
   useEffect(() => {
@@ -231,6 +239,60 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
   const handleRestoreSample = () => {
     updateNotificationsList(() => INITIAL_NOTIFICATIONS);
     showToast('Sampuli ya taarifa imerejeshwa upya! ✨');
+  };
+
+  const isFriendRequestItem = (item: NotificationItem): boolean => {
+    const titleLower = (item.title || '').toLowerCase();
+    return item.data?.kind === 'friend_request' || titleLower.includes('ombi jipya la urafiki');
+  };
+
+  const handleRespondFriendRequest = async (
+    item: NotificationItem,
+    action: 'accept' | 'decline'
+  ) => {
+    if (!currentUser?.id || currentUser.id === 'guest') {
+      showToast('Tafadhali ingia kwanza ili kujibu ombi la urafiki.');
+      return;
+    }
+    const rawAny = item as NotificationItem & { senderId?: string; senderEmail?: string };
+    const senderId = String(item.data?.senderId || rawAny.senderId || '').trim();
+    const senderEmail = String(item.data?.senderEmail || rawAny.senderEmail || '').trim().toLowerCase();
+    const friendshipId = String(item.data?.friendshipId || '').trim();
+    const targetId = senderId || senderEmail;
+
+    if (!targetId && !friendshipId) {
+      showToast('Taarifa za mtumaji hazijakamilika. Fungua Gundua → Maombi.');
+      return;
+    }
+
+    setRespondingId(item.id);
+    try {
+      const ok =
+        action === 'accept'
+          ? await friendshipService.acceptFriendRequest(currentUser.id, targetId, {
+              friendshipId: friendshipId || undefined,
+              senderEmail: senderEmail || undefined,
+              notificationId: item.id,
+            })
+          : await friendshipService.declineFriendRequest(currentUser.id, targetId, {
+              friendshipId: friendshipId || undefined,
+              senderEmail: senderEmail || undefined,
+              notificationId: item.id,
+            });
+
+      if (ok) {
+        updateNotificationsList((prev) => prev.filter((n) => n.id !== item.id));
+        showToast(
+          action === 'accept'
+            ? 'Umekubali ombi la urafiki! Sasa mnaweza kuchat na kupigiana simu.'
+            : 'Ombi la urafiki limekataliwa.'
+        );
+      } else {
+        showToast('Imeshindikana kuhifadhi jibu lako. Tafadhali jaribu tena.');
+      }
+    } finally {
+      setRespondingId(null);
+    }
   };
 
   const getIcon = (type: string) => {
@@ -559,6 +621,50 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                   <p className="text-[11px] text-slate-300 leading-snug line-clamp-2">
                     {item.message}
                   </p>
+
+                  {!isSelectionMode && isFriendRequestItem(item) && (() => {
+                    const rawAny = item as NotificationItem & { senderId?: string; senderEmail?: string };
+                    const senderId = String(item.data?.senderId || rawAny.senderId || rawAny.senderEmail || '').trim();
+                    const alreadyFriends =
+                      Boolean(currentUser?.id && senderId) &&
+                      friendshipService.areFriends(currentUser!.id, senderId);
+                    const isBusy = respondingId === item.id;
+
+                    if (alreadyFriends) {
+                      return (
+                        <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Mmeshakuwa marafiki</span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        className="mt-2.5 flex items-center gap-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleRespondFriendRequest(item, 'accept')}
+                          className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                        >
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>{isBusy ? 'Inakubali...' : 'Kubali'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleRespondFriendRequest(item, 'decline')}
+                          className="flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-rose-500/20 disabled:opacity-60 text-slate-200 hover:text-rose-300 border border-white/10 font-semibold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Kataa</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Quick Action: Delete Single Notification ("Kufuta Moja") */}

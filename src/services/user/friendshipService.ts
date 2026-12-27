@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, setDoc, deleteDoc, query, limit } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, deleteDoc, getDocs, query, limit } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FriendshipStatus, FriendRelationship } from '../../types';
 import { userService } from './userService';
@@ -343,7 +343,7 @@ class FriendshipServiceImpl {
     if (rel.senderDetails && this.matchesParty(reqBy, rel.senderDetails.id, rel.senderDetails)) {
       return { id: reqBy, details: rel.senderDetails };
     }
-    return { id: reqBy, details: rel.senderDetails };
+    return { id: reqBy, details: undefined };
   }
 
   private getReceiverParty(rel: FriendRelationship): {
@@ -351,13 +351,36 @@ class FriendshipServiceImpl {
     details?: FriendRelationship['receiverDetails'];
   } {
     const reqBy = rel.requestedBy || rel.senderDetails?.id || rel.userA;
-    const isSenderUserA = this.matchesParty(reqBy, rel.userA, rel.senderDetails);
-    const receiverId = isSenderUserA ? rel.userB : rel.userA;
-    const receiverDetails =
+    // IMPORTANT: Do NOT pass rel.senderDetails when testing rel.userA/rel.userB,
+    // otherwise senderDetails.id always matches reqBy and forces receiverId to rel.userB!
+    const isSenderUserA = this.matchesParty(reqBy, rel.userA, null);
+    const isSenderUserB = this.matchesParty(reqBy, rel.userB, null);
+    let receiverId = isSenderUserA ? rel.userB : isSenderUserB ? rel.userA : '';
+
+    const validReceiverDetails =
       rel.receiverDetails && !this.matchesParty(reqBy, rel.receiverDetails.id, rel.receiverDetails)
         ? rel.receiverDetails
         : undefined;
-    return { id: receiverId, details: receiverDetails };
+
+    if (!receiverId) {
+      receiverId = validReceiverDetails?.id || (rel.userA === reqBy ? rel.userB : rel.userA);
+    }
+
+    return { id: receiverId, details: validReceiverDetails };
+  }
+
+  /**
+   * Public helper so UI views always identify sender and receiver accurately even when userA/userB are reversed.
+   */
+  public getRequestParties(rel: FriendRelationship) {
+    const sender = this.getSenderParty(rel);
+    const receiver = this.getReceiverParty(rel);
+    return {
+      senderId: sender.id,
+      senderDetails: sender.details,
+      receiverId: receiver.id,
+      receiverDetails: receiver.details,
+    };
   }
 
   private buildCanonicalPairKey(
@@ -543,12 +566,64 @@ class FriendshipServiceImpl {
   }
 
   /**
-   * Delete duplicate/stale pending request notifications for a relationship pair.
+   * Delete duplicate/stale pending request notifications for a relationship pair (both deterministic and legacy IDs).
    */
-  private async deleteRequestNotifications(relIds: string[]): Promise<void> {
+  private async deleteRequestNotifications(
+    relIds: string[],
+    extra?: {
+      notificationId?: string;
+      senderId?: string;
+      senderEmail?: string;
+      receiverId?: string;
+      receiverEmail?: string;
+    }
+  ): Promise<void> {
+    const targetDocIds = new Set<string>();
+    relIds.filter(Boolean).forEach((id) => targetDocIds.add(`notif_freq_${sanitizeDocId(id)}`));
+    if (extra?.notificationId) targetDocIds.add(extra.notificationId);
+
+    // Also sweep matching legacy random-ID friend_request notifications for this pair
+    try {
+      const snap = await getDocs(query(collection(db, 'notifications'), limit(100)));
+      const relIdSet = new Set(relIds.filter(Boolean));
+      const sEmail = (extra?.senderEmail || '').trim().toLowerCase();
+      const rEmail = (extra?.receiverEmail || '').trim().toLowerCase();
+
+      snap.forEach((docSnap) => {
+        const d = docSnap.data() as any;
+        const titleLower = String(d.title || '').toLowerCase();
+        const isFriendReq = titleLower.includes('ombi jipya la urafiki') || d.data?.kind === 'friend_request';
+        if (!isFriendReq) return;
+
+        const docRelId = d.data?.friendshipId;
+        if (docRelId && relIdSet.has(docRelId)) {
+          targetDocIds.add(docSnap.id);
+          return;
+        }
+
+        const docSenderId = String(d.senderId || d.data?.senderId || '').trim();
+        const docSenderEmail = String(d.senderEmail || d.data?.senderEmail || '').trim().toLowerCase();
+        const docUserId = String(d.userId || '').trim();
+        const docRecipientEmail = String(d.recipientEmail || '').trim().toLowerCase();
+
+        const senderMatches =
+          (extra?.senderId && this.matchesParty(extra.senderId, docSenderId, { id: docSenderId, email: docSenderEmail })) ||
+          (sEmail && docSenderEmail === sEmail);
+        const receiverMatches =
+          (extra?.receiverId && this.matchesParty(extra.receiverId, docUserId, { id: docUserId, email: docRecipientEmail })) ||
+          (rEmail && docRecipientEmail === rEmail);
+
+        if (senderMatches && receiverMatches) {
+          targetDocIds.add(docSnap.id);
+        }
+      });
+    } catch (e) {
+      console.warn('Could not sweep legacy request notifications:', e);
+    }
+
     await Promise.all(
-      Array.from(new Set(relIds)).map((id) =>
-        deleteDoc(doc(db, 'notifications', `notif_freq_${sanitizeDocId(id)}`)).catch(() => {})
+      Array.from(targetDocIds).map((id) =>
+        deleteDoc(doc(db, 'notifications', id)).catch(() => {})
       )
     );
   }
@@ -661,31 +736,55 @@ class FriendshipServiceImpl {
    * Accept an incoming friend request.
    * Syncs to Cloud Firestore, deletes the pending request notification, and notifies the requester once.
    */
-  public async acceptFriendRequest(currentUserId: string, targetUserId: string): Promise<boolean> {
-    const allMatches = this.findAllRelationships(currentUserId, targetUserId);
-    let existing: FriendRelationship | null = allMatches.find((r) => r.status === 'pending') || allMatches[0] || null;
+  public async acceptFriendRequest(
+    currentUserId: string,
+    targetUserId: string,
+    options?: { friendshipId?: string; senderEmail?: string; notificationId?: string }
+  ): Promise<boolean> {
+    const targetLookupId = targetUserId || options?.senderEmail || '';
+    const allMatches = this.findAllRelationships(currentUserId, targetLookupId);
+    if (options?.friendshipId && this.relationships[options.friendshipId]) {
+      const explicitDoc = this.relationships[options.friendshipId];
+      if (!allMatches.some((m) => m.id === explicitDoc.id)) {
+        allMatches.unshift(explicitDoc);
+      }
+    }
+
+    let existing: FriendRelationship | null =
+      (options?.friendshipId ? allMatches.find((r) => r.id === options.friendshipId) : undefined) ||
+      allMatches.find((r) => r.status === 'pending') ||
+      allMatches[0] ||
+      null;
+
     if (!existing) {
       const pending = this.getPendingRequestsReceived(currentUserId);
       existing =
         pending.find((p) => {
           const sender = this.getSenderParty(p);
-          return this.matchesParty(targetUserId, sender.id, sender.details);
+          return (
+            this.matchesParty(targetLookupId, sender.id, sender.details) ||
+            Boolean(
+              options?.senderEmail &&
+                sender.details?.email?.toLowerCase() === options.senderEmail.toLowerCase()
+            )
+          );
         }) || null;
     }
 
-    const relId = existing?.id || makeRelId(currentUserId, targetUserId);
+    const relId = options?.friendshipId || existing?.id || makeRelId(currentUserId, targetLookupId);
     const nowIso = new Date().toISOString();
     const accepterHints = this.resolveIdentityHints(currentUserId);
-    const targetHints = this.resolveIdentityHints(targetUserId);
+    const targetHints = this.resolveIdentityHints(targetLookupId);
 
     const updatedRel: FriendRelationship = {
       ...(existing || {
         id: relId,
-        userA: targetUserId,
+        userA: targetLookupId,
         userB: currentUserId,
-        requestedBy: targetUserId,
+        requestedBy: targetLookupId,
         createdAt: nowIso,
       }),
+      id: relId,
       status: 'friends',
       updatedAt: nowIso,
     };
@@ -710,9 +809,16 @@ class FriendshipServiceImpl {
           .map((m) => deleteDoc(doc(db, 'friendships', m.id)).catch(() => {}))
       );
 
-      const sender = existing ? this.getSenderParty(existing) : { id: targetUserId, details: undefined };
-      const requesterId = sender.id || targetUserId;
-      const requesterEmail = (sender.details?.email || targetHints.email || '').trim().toLowerCase();
+      const sender = existing ? this.getSenderParty(existing) : { id: targetLookupId, details: undefined };
+      const requesterId = sender.id || targetLookupId;
+      const requesterEmail = (
+        sender.details?.email ||
+        options?.senderEmail ||
+        targetHints.email ||
+        ''
+      )
+        .trim()
+        .toLowerCase();
       const accepterEmail = (accepterHints.email || '').trim().toLowerCase();
       const accepterName =
         (this.currentIdentity && this.matchesParty(currentUserId, this.currentIdentity.id, this.currentIdentity)
@@ -724,8 +830,14 @@ class FriendshipServiceImpl {
         { id: currentUserId, email: accepterEmail }
       );
 
-      // Clear the old pending request notification
-      await this.deleteRequestNotifications([pairKey, relId, ...allMatches.map((m) => m.id)]);
+      // Clear the old pending request notification(s)
+      await this.deleteRequestNotifications([pairKey, relId, ...allMatches.map((m) => m.id)], {
+        notificationId: options?.notificationId,
+        senderId: requesterId,
+        senderEmail: requesterEmail,
+        receiverId: currentUserId,
+        receiverEmail: accepterEmail,
+      });
 
       // Idempotent accepted notification for the original requester only
       const notifId = `notif_facc_${sanitizeDocId(pairKey)}`;
@@ -747,21 +859,66 @@ class FriendshipServiceImpl {
         },
         createdAt: nowIso,
       });
+      return true;
     } catch (err) {
-      console.warn('Firestore write warning in acceptFriendRequest:', err);
+      console.error('Firestore write error in acceptFriendRequest:', err);
+      return false;
     }
-
-    return true;
   }
 
   /**
    * Decline an incoming friend request
    */
-  public async declineFriendRequest(currentUserId: string, targetUserId: string): Promise<boolean> {
-    const allMatches = this.findAllRelationships(currentUserId, targetUserId);
-    const existing = allMatches[0] || null;
-    const relId = existing?.id || makeRelId(currentUserId, targetUserId);
+  public async declineFriendRequest(
+    currentUserId: string,
+    targetUserId: string,
+    options?: { friendshipId?: string; senderEmail?: string; notificationId?: string }
+  ): Promise<boolean> {
+    const targetLookupId = targetUserId || options?.senderEmail || '';
+    const allMatches = this.findAllRelationships(currentUserId, targetLookupId);
+    if (options?.friendshipId && this.relationships[options.friendshipId]) {
+      const explicitDoc = this.relationships[options.friendshipId];
+      if (!allMatches.some((m) => m.id === explicitDoc.id)) {
+        allMatches.unshift(explicitDoc);
+      }
+    }
+
+    let existing: FriendRelationship | null =
+      (options?.friendshipId ? allMatches.find((r) => r.id === options.friendshipId) : undefined) ||
+      allMatches.find((r) => r.status === 'pending') ||
+      allMatches[0] ||
+      null;
+
+    if (!existing) {
+      const pending = this.getPendingRequestsReceived(currentUserId);
+      existing =
+        pending.find((p) => {
+          const sender = this.getSenderParty(p);
+          return (
+            this.matchesParty(targetLookupId, sender.id, sender.details) ||
+            Boolean(
+              options?.senderEmail &&
+                sender.details?.email?.toLowerCase() === options.senderEmail.toLowerCase()
+            )
+          );
+        }) || null;
+    }
+
+    const relId = options?.friendshipId || existing?.id || makeRelId(currentUserId, targetLookupId);
     const nowIso = new Date().toISOString();
+    const accepterHints = this.resolveIdentityHints(currentUserId);
+    const targetHints = this.resolveIdentityHints(targetLookupId);
+    const sender = existing ? this.getSenderParty(existing) : { id: targetLookupId, details: undefined };
+    const requesterId = sender.id || targetLookupId;
+    const requesterEmail = (
+      sender.details?.email ||
+      options?.senderEmail ||
+      targetHints.email ||
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    const receiverEmail = (accepterHints.email || '').trim().toLowerCase();
 
     if (this.relationships[relId]) {
       this.relationships[relId] = {
@@ -780,21 +937,34 @@ class FriendshipServiceImpl {
       await setDoc(
         doc(db, 'friendships', relId),
         {
+          id: relId,
           status: 'declined',
           updatedAt: nowIso,
         },
         { merge: true }
       );
-      const pairKey = this.buildCanonicalPairKey(
-        { id: currentUserId },
-        { id: targetUserId }
+      await Promise.all(
+        allMatches
+          .filter((m) => m.id !== relId)
+          .map((m) => deleteDoc(doc(db, 'friendships', m.id)).catch(() => {}))
       );
-      await this.deleteRequestNotifications([pairKey, relId, ...allMatches.map((m) => m.id)]);
-    } catch (err) {
-      console.warn('Firestore write warning in declineFriendRequest:', err);
-    }
 
-    return true;
+      const pairKey = this.buildCanonicalPairKey(
+        { id: requesterId, email: requesterEmail },
+        { id: currentUserId, email: receiverEmail }
+      );
+      await this.deleteRequestNotifications([pairKey, relId, ...allMatches.map((m) => m.id)], {
+        notificationId: options?.notificationId,
+        senderId: requesterId,
+        senderEmail: requesterEmail,
+        receiverId: currentUserId,
+        receiverEmail,
+      });
+      return true;
+    } catch (err) {
+      console.error('Firestore write error in declineFriendRequest:', err);
+      return false;
+    }
   }
 
   /**
@@ -816,16 +986,23 @@ class FriendshipServiceImpl {
       await Promise.all(
         relIdsToDelete.map((id) => deleteDoc(doc(db, 'friendships', id)).catch(() => {}))
       );
+      const senderHints = this.resolveIdentityHints(currentUserId);
+      const receiverHints = this.resolveIdentityHints(targetUserId);
       const pairKey = this.buildCanonicalPairKey(
-        { id: currentUserId },
-        { id: targetUserId }
+        { id: currentUserId, email: senderHints.email },
+        { id: targetUserId, email: receiverHints.email }
       );
-      await this.deleteRequestNotifications([pairKey, ...relIdsToDelete]);
+      await this.deleteRequestNotifications([pairKey, ...relIdsToDelete], {
+        senderId: currentUserId,
+        senderEmail: senderHints.email,
+        receiverId: targetUserId,
+        receiverEmail: receiverHints.email,
+      });
+      return true;
     } catch (err) {
-      console.warn('Firestore delete warning in cancelFriendRequest:', err);
+      console.error('Firestore delete error in cancelFriendRequest:', err);
+      return false;
     }
-
-    return true;
   }
 
   /**

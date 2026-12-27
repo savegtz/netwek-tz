@@ -231,6 +231,7 @@ export default function App() {
   const [isAIOpen, setIsAIOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [discoverPeopleFilter, setDiscoverPeopleFilter] = useState<'all' | 'friends' | 'requests'>('all');
   const [activeCallSession, setActiveCallSession] = useState<{
     type: 'video' | 'voice';
     callId?: string;
@@ -1329,6 +1330,7 @@ export default function App() {
             {activeTab === 'discover' && (
               <DiscoverView
                 currentUser={currentUser}
+                initialPeopleFilter={discoverPeopleFilter}
                 onSelectCategory={(cat) => {
                   if (cat === 'products') setActiveTab('shop');
                   else if (cat === 'communities') setActiveTab('community');
@@ -1578,6 +1580,13 @@ export default function App() {
                       }
                     }
                   }
+                } else if (type === 'follow') {
+                  const titleLower = (notifItem?.title || '').toLowerCase();
+                  const isRequest =
+                    notifItem?.data?.kind === 'friend_request' ||
+                    titleLower.includes('ombi jipya la urafiki');
+                  setDiscoverPeopleFilter(isRequest ? 'requests' : 'friends');
+                  setActiveTab('discover');
                 } else if (type === 'event') setActiveTab('events');
                 else if (type === 'order') setActiveTab('shop');
                 else if (type === 'job') setActiveTab('jobs');
