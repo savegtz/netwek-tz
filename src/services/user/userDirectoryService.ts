@@ -240,40 +240,6 @@ class UserDirectoryServiceImpl {
         } catch (_) {}
       }
 
-      // Also harvest users from any confirmed/pending friendships (only genuine users, skip mock demo artifacts)
-      try {
-        const allRels = friendshipService.getAllRelationships();
-        Object.values(allRels).forEach((rel) => {
-          [rel.senderDetails, rel.receiverDetails].forEach((d) => {
-            if (
-              d &&
-              d.id &&
-              !userService.isIdentifierDeleted(d.id) &&
-              !d.id.startsWith('user_') &&
-              !d.email?.endsWith('@zenia.social') &&
-              !d.email?.endsWith('@zenia.app') &&
-              d.displayName !== 'Amina Kaunga'
-            ) {
-              combinedInitial.push({
-                id: d.id,
-                displayName: d.displayName || 'Mwanachama wa Zenia',
-                username: d.username || d.id.replace(/[^a-z0-9_]/g, '_'),
-                email: d.email || `${d.id}@zenia.app`,
-                photoURL: d.photoURL,
-                bio: 'Mwanachama wa Zenia Network 🌟',
-                accountType: 'personal',
-                verified: false,
-                followersCount: 1,
-                followingCount: 1,
-                postsCount: 0,
-                isOnline: false,
-                lastSeen: 'Muda mfupi uliopita',
-              });
-            }
-          });
-        });
-      } catch (_) {}
-
       this.users = deduplicateUsers(
         combinedInitial.map((u) => ({
           ...u,
@@ -284,58 +250,6 @@ class UserDirectoryServiceImpl {
         })).filter((u) => !userService.isUserDeleted(u))
       );
       this.notifyListeners();
-    } catch (_) {}
-
-    // Subscribe to ongoing friendship changes to harvest new contacts dynamically
-    try {
-      friendshipService.subscribe(() => {
-        const rels = friendshipService.getAllRelationships();
-        let added = false;
-        Object.values(rels).forEach((rel) => {
-          [rel.senderDetails, rel.receiverDetails].forEach((d) => {
-            if (
-              d &&
-              d.id &&
-              !userService.isIdentifierDeleted(d.id) &&
-              !d.id.startsWith('user_') &&
-              !d.email?.endsWith('@zenia.social') &&
-              !d.email?.endsWith('@zenia.app') &&
-              d.displayName !== 'Amina Kaunga'
-            ) {
-              const alreadyKnown = this.users.some(
-                (u) =>
-                  u.id === d.id ||
-                  (d.email && u.email && u.email.toLowerCase() === d.email.toLowerCase())
-              );
-              if (!alreadyKnown) {
-                const newProfile: UserProfile = {
-                  id: d.id,
-                  displayName: d.displayName || 'Mwanachama wa Zenia',
-                  username: d.username || d.id.replace(/[^a-z0-9_]/g, '_'),
-                  email: d.email || `${d.id}@zenia.app`,
-                  photoURL: d.photoURL,
-                  bio: 'Mwanachama wa Zenia Network 🌟',
-                  accountType: 'personal',
-                  verified: false,
-                  followersCount: 1,
-                  followingCount: 1,
-                  postsCount: 0,
-                  isOnline: false,
-                  lastSeen: 'Muda mfupi uliopita',
-                };
-                this.users = deduplicateUsers([newProfile, ...this.users]);
-                added = true;
-              }
-            }
-          });
-        });
-        if (added) {
-          try {
-            localStorage.setItem('zenia_firestore_users_cache', JSON.stringify(this.users));
-          } catch (_) {}
-          this.notifyListeners();
-        }
-      });
     } catch (_) {}
 
     // Attach real-time Firestore listener to 'users' collection
@@ -443,35 +357,16 @@ class UserDirectoryServiceImpl {
               });
             });
 
-            // Merge with seeded users & registered users registry
-            const combinedMap = new Map<string, UserProfile>();
-            
-            // First put the seed users
-            FIREBASE_AUTH_USERS_SEEDS.forEach((u) => {
-              const key = u.email ? u.email.toLowerCase() : u.id;
-              combinedMap.set(key, u);
-            });
-
-            // Then put locally registered users
-            try {
-              const regRaw = localStorage.getItem(REGISTERED_USERS_REGISTRY_KEY);
-              if (regRaw) {
-                const regList = JSON.parse(regRaw) as UserProfile[];
-                regList.forEach((u) => {
-                  const key = u.email ? u.email.toLowerCase() : u.id;
-                  combinedMap.set(key, u);
-                });
-              }
-            } catch (_) {}
-
-            // Override / enrich with real Firestore data
-            firestoreUsers.forEach((u) => {
-              const key = u.email ? u.email.toLowerCase() : u.id;
-              combinedMap.set(key, u);
-            });
+            // Treat live Firestore users collection as the single source of truth
+            const hasPrimaryAdmin = firestoreUsers.some(
+              (u) => (u.email || '').trim().toLowerCase() === PRIMARY_ADMIN_PROFILE.email.toLowerCase()
+            );
+            const authoritativeUsers = hasPrimaryAdmin
+              ? firestoreUsers
+              : [PRIMARY_ADMIN_PROFILE, ...firestoreUsers];
 
             this.users = deduplicateUsers(
-              Array.from(combinedMap.values()).filter((u) => !userService.isUserDeleted(u))
+              authoritativeUsers.filter((u) => !userService.isUserDeleted(u))
             );
 
             try {
@@ -768,26 +663,47 @@ class UserDirectoryServiceImpl {
         }
       }
 
-      // Ensure Admin profile is written to Firestore
-      try {
-        await setDoc(doc(db, 'users', PRIMARY_ADMIN_PROFILE.id), PRIMARY_ADMIN_PROFILE, { merge: true });
-      } catch {}
+      // Re-fetch surviving real registered users so we can also remove orphaned/demo friendships
+      const survivingSnap = await getDocs(collection(db, 'users'));
+      const validIds = new Set<string>();
+      const validEmails = new Set<string>();
+      const survivingUsers: UserProfile[] = [];
+      survivingSnap.forEach((d) => {
+        const u = d.data() as UserProfile;
+        if (!isGhostUserRecord(u)) {
+          validIds.add(d.id);
+          if (u.email) validEmails.add(u.email.trim().toLowerCase());
+          survivingUsers.push({ ...u, id: d.id });
+        }
+      });
 
-      // Keep Admin profile and genuine registered users
-      const regRaw = localStorage.getItem(REGISTERED_USERS_REGISTRY_KEY);
-      const registeredList: UserProfile[] = regRaw ? JSON.parse(regRaw) : [];
-      this.users = deduplicateUsers([
-        PRIMARY_ADMIN_PROFILE,
-        ...registeredList.filter(
-          (u) =>
-            !demoUserIds.has(u.id) &&
-            !demoEmails.has((u.email || '').toLowerCase()) &&
-            !(u.email || '').endsWith('@zenia.social')
-        ),
-      ]);
+      // Remove any orphaned friendship docs referencing unregistered/demo accounts
       try {
-        localStorage.setItem('zenia_firestore_users_cache', JSON.stringify(this.users));
+        const relSnap = await getDocs(collection(db, 'friendships'));
+        for (const rDoc of relSnap.docs) {
+          const r = rDoc.data() as any;
+          const sId = r.senderDetails?.id || r.requestedBy || r.userA || '';
+          const sEmail = (r.senderDetails?.email || '').trim().toLowerCase();
+          const rId = r.receiverDetails?.id || (r.userA === sId ? r.userB : r.userA) || '';
+          const rEmail = (r.receiverDetails?.email || '').trim().toLowerCase();
+
+          const senderValid = validIds.has(sId) || (sEmail && validEmails.has(sEmail));
+          const receiverValid = validIds.has(rId) || (rEmail && validEmails.has(rEmail));
+
+          if (!senderValid || !receiverValid) {
+            await deleteDoc(doc(db, 'friendships', rDoc.id)).catch(() => {});
+            deletedCount++;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not prune orphaned friendships:', e);
+      }
+
+      this.users = deduplicateUsers(survivingUsers);
+      try {
+        localStorage.removeItem(REGISTERED_USERS_REGISTRY_KEY);
         localStorage.removeItem('zenia_admin_users_list');
+        localStorage.setItem('zenia_firestore_users_cache', JSON.stringify(this.users));
         localStorage.setItem('zenia_demo_mode_active', 'false');
       } catch (_) {}
 

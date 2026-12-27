@@ -95,7 +95,6 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   };
 
   const pendingReceived = friendshipService.getPendingRequestsReceived(effectiveCurrentUserId);
-  const friendsList = friendshipService.getFriendsList(effectiveCurrentUserId);
 
   const categories = [
     { id: 'creators', title: 'Wabunifu', count: 'Wasifu maarufu', icon: Users, gradient: '' },
@@ -135,45 +134,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     },
   ];
 
-  // Ensure any confirmed friend or pending request sender is also included in directory
-  const extraKnownPeople: UserProfile[] = [];
-  friendshipService.getConfirmedFriendships(effectiveCurrentUserId).forEach(({ friendId, details }) => {
-    if (!directoryUsers.some((u) => matchesUser(friendId, u.id, u))) {
-      const isSavegamour =
-        friendId === SAVEGAMOUR_CANONICAL_ID ||
-        friendId === 'FCXkMkn1moZ5Vd8SR1IZuXJL' ||
-        friendId.toLowerCase().includes('savegamour') ||
-        friendId.toLowerCase().includes('fcxkmkn1mo') ||
-        details?.email?.toLowerCase() === 'savegamour@gmail.com';
-      const dName = isSavegamour
-        ? 'Savegamour'
-        : (details?.displayName && details.displayName !== 'Mtumiaji' ? details.displayName : 'Mwanachama wa Zenia');
-      const p: UserProfile = {
-        id: friendId,
-        displayName: dName,
-        username: isSavegamour
-          ? 'savegamour'
-          : (details?.username || dName.toLowerCase().replace(/[^a-z0-9_]/g, '_')),
-        email: isSavegamour
-          ? 'savegamour@gmail.com'
-          : (details?.email || ''),
-        photoURL: details?.photoURL,
-        bio: 'Mwanachama wa Zenia Network 🌟',
-        accountType: 'personal',
-        verified: false,
-        followersCount: 1,
-        followingCount: 1,
-        postsCount: 0,
-        isOnline: isSavegamour || isUserOnline(details as any, effectiveCurrentUserId),
-        lastSeen: isSavegamour ? 'Sasa hivi' : 'Muda mfupi uliopita',
-      };
-      extraKnownPeople.push(p);
-    }
-  });
-
-  // Filter people list based on active subfilter and search query, strictly deduplicated
+  // Strictly show ONLY real registered users from the Firestore users directory (same source as Admin Panel).
+  // Never fabricate cards from orphaned/deleted friendship documents.
   const allActivePeople = deduplicateUsers(
-    [...directoryUsers, ...extraKnownPeople].filter(
+    directoryUsers.filter(
       (p) =>
         !userService.isUserDeleted(p) &&
         !matchesUser(effectiveCurrentUserId, p.id, p) &&
@@ -181,111 +145,36 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     )
   );
 
-  // Build the list of people to display based on the active tab
-  let peopleToDisplay: UserProfile[] = [];
+  const visibleFriends = allActivePeople.filter((p) =>
+    friendshipService.areFriends(effectiveCurrentUserId, p.id)
+  );
 
-  if (peopleFilter === 'requests') {
-    // When viewing 'Maombi', dynamically map all incoming friend requests so every single request is 100% visible
-    const mappedRequests = pendingReceived.map((req) => {
+  const visibleRequests = allActivePeople.filter((p) => {
+    const status = friendshipService.getFriendshipStatus(effectiveCurrentUserId, p.id);
+    if (status === 'pending_received') return true;
+    return pendingReceived.some((req) => {
       const senderId = req.requestedBy || req.senderDetails?.id || req.userA;
-      const matched = directoryUsers.find(
-        (u) =>
-          matchesUser(senderId, u.id, u) ||
-          (u.email && req.senderDetails?.email && u.email.toLowerCase() === req.senderDetails.email.toLowerCase()) ||
-          (u.username && req.senderDetails?.username && u.username.toLowerCase() === req.senderDetails.username.toLowerCase())
+      return (
+        matchesUser(senderId, p.id, p) ||
+        (Boolean(p.email) &&
+          Boolean(req.senderDetails?.email) &&
+          p.email!.toLowerCase() === req.senderDetails!.email!.toLowerCase())
       );
-
-      if (matched) {
-        return matched;
-      }
-
-      const p: UserProfile = {
-        id: senderId,
-        displayName: req.senderDetails?.displayName || 'Mwanachama wa Zenia',
-        username: req.senderDetails?.username || senderId.replace(/[^a-z0-9_]/g, '_'),
-        email: req.senderDetails?.email || `${senderId}@zenia.social`,
-        photoURL: req.senderDetails?.photoURL,
-        bio: 'Amekuomba muwe marafiki kwenye Zenia Network 👋',
-        accountType: 'personal',
-        verified: false,
-        followersCount: 1,
-        followingCount: 1,
-        postsCount: 0,
-        isOnline: false,
-        lastSeen: 'Muda mfupi uliopita',
-      };
-      return p;
     });
-    peopleToDisplay = deduplicateUsers(mappedRequests);
-  } else if (peopleFilter === 'friends') {
-    // Filter active confirmed friends
-    const confirmedFriendships = friendshipService.getConfirmedFriendships(effectiveCurrentUserId);
-    const confirmedProfiles: UserProfile[] = [];
+  });
 
-    confirmedFriendships.forEach(({ friendId, details }) => {
-      // 1. Try finding in directory
-      const matched = [...directoryUsers, ...extraKnownPeople].find(
-        (u) =>
-          matchesUser(friendId, u.id, u) ||
-          (details?.email && u.email && u.email.toLowerCase() === details.email.toLowerCase()) ||
-          (details?.username && u.username && u.username.toLowerCase() === details.username.toLowerCase())
-      );
-
-      if (matched) {
-        confirmedProfiles.push(matched);
-      } else {
-        // 2. Build profile from relationship details so friend is ALWAYS 100% visible
-        const isSavegamour =
-          friendId === 'FCXkMkn1moZ5Vd8SR1IZuXJL' ||
-          friendId.toLowerCase().includes('savegamour') ||
-          details?.email?.toLowerCase() === 'savegamour@gmail.com';
-        const dName = isSavegamour
-          ? 'Savegamour'
-          : (details?.displayName && details.displayName !== 'Mtumiaji' ? details.displayName : 'Mwanachama wa Zenia');
-        const fallbackProfile: UserProfile = {
-          id: friendId,
-          displayName: dName,
-          username: isSavegamour
-            ? 'savegamour'
-            : (details?.username || dName.toLowerCase().replace(/[^a-z0-9_]/g, '_')),
-          email: isSavegamour
-            ? 'savegamour@gmail.com'
-            : (details?.email || ''),
-          photoURL: details?.photoURL,
-          bio: 'Rafiki yako aliyethibitishwa kwenye Zenia Network 🤝',
-          accountType: 'personal',
-          verified: false,
-          followersCount: 1,
-          followingCount: 1,
-          postsCount: 0,
-          isOnline: isSavegamour || isUserOnline(details as any, effectiveCurrentUserId),
-          lastSeen: isSavegamour ? 'Sasa hivi' : 'Muda mfupi uliopita',
-        };
-        confirmedProfiles.push(fallbackProfile);
-      }
-    });
-
-    // Also include any friends in allActivePeople
-    allActivePeople.forEach((p) => {
-      if (
-        friendshipService.areFriends(effectiveCurrentUserId, p.id) ||
-        friendsList.includes(p.id) ||
-        (p.email && friendsList.includes(p.email))
-      ) {
-        confirmedProfiles.push(p);
-      }
-    });
-
-    peopleToDisplay = deduplicateUsers(confirmedProfiles);
-  } else {
-    // All users
-    peopleToDisplay = allActivePeople;
-  }
+  // Build the list of people to display based on the active tab
+  const peopleToDisplay: UserProfile[] =
+    peopleFilter === 'requests'
+      ? visibleRequests
+      : peopleFilter === 'friends'
+      ? visibleFriends
+      : allActivePeople;
 
   const filteredPeople = peopleToDisplay.filter((p) => {
-    // Search condition
     if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
+    const raw = searchQuery.trim().toLowerCase();
+    const q = raw.replace(/^@+/, '');
     return (
       (p.displayName || '').toLowerCase().includes(q) ||
       (p.username || '').toLowerCase().includes(q) ||
@@ -323,7 +212,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tafuta watu, marafiki au kurasa..."
+              placeholder="Tafuta kwa jina, @username au barua pepe..."
               className="w-full bg-[#0F1420] border border-white/[0.07] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500/60 transition-colors"
             />
           </div>
@@ -414,7 +303,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Marafiki · {friendsList.length}
+                  Marafiki · {visibleFriends.length}
                 </button>
 
                 <button
@@ -427,9 +316,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   }`}
                 >
                   <span>Maombi</span>
-                  {pendingReceived.length > 0 && (
+                  {visibleRequests.length > 0 && (
                     <span className={`text-[11px] font-mono tabular-nums font-bold ${peopleFilter === 'requests' ? 'text-slate-950' : 'text-rose-400'}`}>
-                      · {pendingReceived.length}
+                      · {visibleRequests.length}
                     </span>
                   )}
                 </button>
