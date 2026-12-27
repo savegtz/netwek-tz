@@ -1486,7 +1486,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Machapisho */}
             <div className="px-1 sm:px-2">
               <p className={`font-black text-sm sm:text-base font-mono leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {currentUser.postsCount || (isAminaOrAdmin ? defaultUserPosts.length : 0)}
+                {currentUser.postsCount || userPosts.length || 0}
               </p>
               <p className={`text-[10px] sm:text-xs mt-0.5 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Machapisho
@@ -1509,7 +1509,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Wafuasi */}
             <div className="px-1 sm:px-2">
               <p className="font-black text-sm sm:text-base text-cyan-400 font-mono leading-tight">
-                {currentUser.followersCount ? (currentUser.followersCount >= 1000 ? `${(currentUser.followersCount / 1000).toFixed(1)}K` : currentUser.followersCount) : (isAminaOrAdmin ? '12.4K' : 0)}
+                {currentUser.followersCount
+                  ? currentUser.followersCount >= 1000
+                    ? `${(currentUser.followersCount / 1000).toFixed(1)}K`
+                    : currentUser.followersCount
+                  : 0}
               </p>
               <p className={`text-[10px] sm:text-xs mt-0.5 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Wafuasi
@@ -1519,7 +1523,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Wanaofuatwa */}
             <div className="px-1 sm:px-2">
               <p className={`font-black text-sm sm:text-base font-mono leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {currentUser.followingCount || (isAminaOrAdmin ? 245 : 0)}
+                {currentUser.followingCount || 0}
               </p>
               <p className={`text-[10px] sm:text-xs mt-0.5 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 Wanaofuatwa

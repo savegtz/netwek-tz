@@ -1354,16 +1354,6 @@ export const ChatList: React.FC<ChatListProps> = ({
                       onOpenAuth?.('signup', 'Tafadhali jisajili au ingia ili kupiga simu.');
                       return;
                     }
-                    const safeRemoteName = log.remoteUserName || 'Mtumiaji';
-                    if (!friendshipService.areFriends(effectiveUser.id, log.remoteUserId)) {
-                      friendshipService.sendFriendRequest(effectiveUser as any, {
-                        id: log.remoteUserId,
-                        displayName: safeRemoteName,
-                        photoURL: log.remoteUserAvatar,
-                        username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
-                      });
-                      friendshipService.acceptFriendRequest(log.remoteUserId, effectiveUser.id);
-                    }
                     onStartCall?.(callType, buildSyntheticConv());
                   };
 

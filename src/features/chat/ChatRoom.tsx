@@ -1448,14 +1448,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                   onOpenAuth?.('signup', 'Ili kupiga simu ya sauti ya WebRTC ya moja kwa moja, tafadhali jisajili au ingia kwanza.');
                   return;
                 }
-                if (!isFriend && otherUserId) {
-                  friendshipService.sendFriendRequest(currentUser as any, {
-                    id: otherUserId,
-                    displayName: name,
-                    photoURL: avatar,
-                  });
-                  friendshipService.acceptFriendRequest(otherUserId, currentUser.id);
-                }
                 onStartCall('voice');
               }}
               className="p-2 hover:bg-white/5 rounded-xl text-slate-200 hover:text-white transition-colors"
@@ -1470,14 +1462,6 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                 if (currentUser.id === 'guest') {
                   onOpenAuth?.('signup', 'Ili kupiga simu ya video ya WebRTC ya moja kwa moja, tafadhali jisajili au ingia kwanza.');
                   return;
-                }
-                if (!isFriend && otherUserId) {
-                  friendshipService.sendFriendRequest(currentUser as any, {
-                    id: otherUserId,
-                    displayName: name,
-                    photoURL: avatar,
-                  });
-                  friendshipService.acceptFriendRequest(otherUserId, currentUser.id);
                 }
                 onStartCall('video');
               }}
@@ -2362,6 +2346,7 @@ export const ChatRoom: React.FC<ChatRoomProps> = ({
                           displayName: name,
                           photoURL: avatar,
                           username: otherDetails?.username || dirUser?.username || 'user',
+                          email: otherDetails?.email || dirUser?.email,
                         }
                       );
                       showToast(`Ombi la urafiki limetumwa kwa ${name}!`);

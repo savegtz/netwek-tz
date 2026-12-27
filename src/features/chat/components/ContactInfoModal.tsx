@@ -417,15 +417,6 @@ export const ContactInfoModal: React.FC<ContactInfoModalProps> = ({
               {/* Audio Call */}
               <button
                 onClick={() => {
-                  const otherId = conversation.participants.find((p) => p !== currentUser.id);
-                  if (!isGroup && otherId && !friendshipService.areFriends(currentUser.id, otherId)) {
-                    friendshipService.sendFriendRequest(currentUser as any, {
-                      id: otherId,
-                      displayName: displayName,
-                      photoURL: avatarUrl,
-                    });
-                    friendshipService.acceptFriendRequest(otherId, currentUser.id);
-                  }
                   onClose();
                   onStartCall('voice');
                 }}
@@ -440,15 +431,6 @@ export const ContactInfoModal: React.FC<ContactInfoModalProps> = ({
               {/* Video Call */}
               <button
                 onClick={() => {
-                  const otherId = conversation.participants.find((p) => p !== currentUser.id);
-                  if (!isGroup && otherId && !friendshipService.areFriends(currentUser.id, otherId)) {
-                    friendshipService.sendFriendRequest(currentUser as any, {
-                      id: otherId,
-                      displayName: displayName,
-                      photoURL: avatarUrl,
-                    });
-                    friendshipService.acceptFriendRequest(otherId, currentUser.id);
-                  }
                   onClose();
                   onStartCall('video');
                 }}

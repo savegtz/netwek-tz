@@ -48,10 +48,8 @@ export const isUserAdmin = (user?: UserProfile | null): boolean => {
   const email = (user.email || '').trim().toLowerCase();
   const username = (user.username || '').trim().toLowerCase();
   if (email === PRIMARY_ADMIN_EMAIL.toLowerCase()) return true;
-  if (email === 'amytzee@gmail.com' || email === 'savegamour@gmail.com') return true;
-  if (username === 'amytzee' || username === 'savegamour') return true;
+  if (username === 'amytzee') return true;
   if (user.id === '7w6ldhpczBOVpimURqrpQ3C') return true;
-  if (user.role === 'superadmin' || user.role === 'admin') return true;
   return false;
 };
 

@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, onSnapshot, query, limit } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, query, limit } from 'firebase/firestore';
 import { auth, db } from './services/firebase/config';
 import { UserProfile, Conversation, StatusType, StatusItem, NotificationItem, isUserAdmin, ChatMessage } from './types';
 import { INITIAL_USER, INITIAL_CONVERSATIONS, INITIAL_NOTIFICATIONS } from './services/seed/initialData';
@@ -559,18 +559,7 @@ export default function App() {
         ? conv.groupAvatar
         : otherDetails?.photoURL || dirUser?.photoURL) || undefined;
 
-    // Ensure friendship is established so calling is smooth and never blocked
-    if (!conv.isGroup && otherParticipantId) {
-      if (!friendshipService.areFriends(activeUser.id, otherParticipantId)) {
-        friendshipService.sendFriendRequest(activeUser as any, {
-          id: otherParticipantId,
-          displayName: rName,
-          photoURL: rAvatar,
-          username: otherParticipantId.replace('user_', ''),
-        });
-        friendshipService.acceptFriendRequest(otherParticipantId, activeUser.id);
-      }
-    }
+    // Do NOT silently send/accept friend requests when starting a call.
 
     const newCallId = `call_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
@@ -587,7 +576,7 @@ export default function App() {
     });
   };
 
-  // Single admin security guard: Only the designated admin (savegamour@gmail.com) can open admin panel
+  // Single admin security guard: Only the designated admin (amytzee@gmail.com) can open admin panel
   const handleOpenAdmin = () => {
     if (isUserAdmin(currentUser)) {
       setIsAdminOpen(true);
@@ -627,83 +616,136 @@ export default function App() {
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const isInitialNotifSnapshotRef = useRef<boolean>(true);
 
-  // Real-time Firestore notification stream for instant cross-device alerts
+  // Keep friendshipService aware of the real authenticated user identity (UID + email + username)
+  useEffect(() => {
+    friendshipService.setCurrentUser(currentUser);
+    isInitialNotifSnapshotRef.current = true;
+    seenNotificationIdsRef.current = new Set();
+  }, [currentUser?.id, currentUser?.email, currentUser?.username]);
+
+  // Persist notification updates (deletions & read status) to Cloud Firestore so deleted items never return
+  const handleUpdateNotifications = (updated: NotificationItem[]) => {
+    const prevList = notifications;
+    setNotifications(updated);
+
+    const updatedIds = new Set(updated.map((n) => n.id));
+    const removed = prevList.filter((n) => !updatedIds.has(n.id));
+    removed.forEach((n) => {
+      if (n.id) {
+        deleteDoc(doc(db, 'notifications', n.id)).catch(() => {});
+      }
+    });
+
+    const prevMap = new Map(prevList.map((n) => [n.id, n]));
+    updated.forEach((n) => {
+      const prev = prevMap.get(n.id);
+      if (prev && !prev.read && n.read) {
+        setDoc(doc(db, 'notifications', n.id), { read: true }, { merge: true }).catch(() => {});
+      }
+    });
+  };
+
+  // Real-time Firestore notification stream for instant cross-device alerts (strictly scoped & deduplicated)
   useEffect(() => {
     const targetId = currentUser?.id || activeUser.id;
+    const targetEmail = (currentUser?.email || '').trim().toLowerCase();
+    const targetUsername = (currentUser?.username || '').trim().toLowerCase();
     if (!targetId || targetId === 'guest') return;
 
     try {
-      const notifsCol = query(collection(db, 'notifications'), limit(100));
+      const notifsCol = query(collection(db, 'notifications'), limit(150));
       const unsub = onSnapshot(
         notifsCol,
         (snapshot) => {
-          if (!snapshot.empty) {
-            const remoteNotifs: NotificationItem[] = [];
-            snapshot.forEach((snap) => {
-              const data = snap.data() as NotificationItem;
-              const matchesTarget =
-                data.userId === targetId ||
-                matchesUser(targetId, data.userId) ||
-                (currentUser?.email && matchesUser(currentUser.email, data.userId)) ||
-                normalizeUserId(data.userId) === normalizeUserId(targetId) ||
-                (targetId === 'current_user_id' && (data.userId === 'current_user_id' || data.userId === 'savegamour@gmail.com' || data.userId.includes('FCXkMkn1mo'))) ||
-                ((targetId === SAVEGAMOUR_CANONICAL_ID || targetId.includes('FCXkMkn1mo')) && (data.userId === SAVEGAMOUR_CANONICAL_ID || data.userId.includes('FCXkMkn1mo') || data.userId === 'savegamour@gmail.com'));
+          const remoteNotifs: NotificationItem[] = [];
+          snapshot.forEach((snap) => {
+            const raw = snap.data() as NotificationItem & {
+              recipientEmail?: string;
+              senderId?: string;
+              senderEmail?: string;
+            };
+            const dataUserId = (raw.userId || '').trim();
+            const dataRecipientEmail = (raw.recipientEmail || '').trim().toLowerCase();
+            const dataSenderId = (raw.senderId || raw.data?.senderId || '').trim();
+            const dataSenderEmail = (raw.senderEmail || raw.data?.senderEmail || '').trim().toLowerCase();
 
-              if (matchesTarget) {
-                remoteNotifs.push({
-                  ...data,
-                  id: snap.id,
-                });
-              }
-            });
+            // 1. Check strict recipient match (exact UID, exact email, or legacy canonical alias)
+            const matchesRecipient =
+              dataUserId === targetId ||
+              (targetEmail && dataRecipientEmail === targetEmail) ||
+              (targetEmail && dataUserId.toLowerCase() === targetEmail) ||
+              (targetEmail === 'amytzee@gmail.com' &&
+                (dataUserId === ADMIN_CANONICAL_ID || dataUserId === 'current_user_id' || dataUserId === 'amytzee')) ||
+              (targetEmail === 'savegamour@gmail.com' &&
+                (dataUserId === SAVEGAMOUR_CANONICAL_ID ||
+                  dataUserId.includes('FCXkMkn1mo') ||
+                  dataUserId.toLowerCase() === 'savegamour'));
 
-            if (remoteNotifs.length > 0) {
-              // Update state purely without calling any external side-effects
-              setNotifications((prev) => {
-                const map = new Map<string, NotificationItem>();
-                remoteNotifs.forEach((n) => map.set(n.id, n));
-                prev.forEach((n) => {
-                  if (!map.has(n.id)) {
-                    map.set(n.id, n);
-                  }
-                });
+            if (!matchesRecipient) return;
 
-                return Array.from(map.values()).sort(
-                  (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                );
-              });
-
-              // Detect new items safely outside state updater
-              const brandNewUnread = remoteNotifs.filter(
-                (rn) => !rn.read && !seenNotificationIdsRef.current.has(rn.id)
-              );
-              remoteNotifs.forEach((rn) => seenNotificationIdsRef.current.add(rn.id));
-
-              // Trigger push notification banner safely on a timeout if not initial load
-              if (brandNewUnread.length > 0 && !isInitialNotifSnapshotRef.current) {
-                const newest = brandNewUnread[0];
-                setTimeout(() => {
-                  pushNotificationService.sendNotification({
-                    title: newest.title || 'Taarifa Mpya ya Zenia',
-                    body: newest.message || '',
-                    image: newest.avatar,
-                    tag: `zenia-${newest.type || 'general'}`,
-                    data: {
-                      ...(newest.data || {}),
-                      sender: newest.title,
-                      conversationId: newest.data?.conversationId,
-                      senderId: newest.data?.senderId,
-                    },
-                    actions: [
-                      { action: 'view', title: '👁️ Angalia' },
-                      { action: 'reply', title: '💬 Jibu' },
-                    ],
-                  });
-                }, 100);
-              }
-              isInitialNotifSnapshotRef.current = false;
+            // 2. Never show a friend-request notification to the person who sent it
+            const titleLower = (raw.title || '').toLowerCase();
+            const msgLower = (raw.message || '').toLowerCase();
+            const isFriendReq = titleLower.includes('ombi jipya la urafiki') || raw.data?.kind === 'friend_request';
+            if (isFriendReq) {
+              if (dataSenderId && dataSenderId === targetId) return;
+              if (targetEmail && dataSenderEmail && dataSenderEmail === targetEmail) return;
+              if (targetUsername && msgLower.includes(`(@${targetUsername})`)) return;
             }
+
+            remoteNotifs.push({
+              ...raw,
+              id: snap.id,
+            });
+          });
+
+          // 3. Deduplicate repeated friend-request / accepted alerts so legacy duplicate docs only show once (newest)
+          const sorted = remoteNotifs.sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+          const deduped: NotificationItem[] = [];
+          const seenFriendKeys = new Set<string>();
+          for (const n of sorted) {
+            const titleLower = (n.title || '').toLowerCase();
+            if (n.type === 'follow' || titleLower.includes('ombi')) {
+              const key = `${titleLower.replace(/[^a-z0-9]/g, '')}__${(n.message || '').toLowerCase().trim()}`;
+              if (seenFriendKeys.has(key)) continue;
+              seenFriendKeys.add(key);
+            }
+            deduped.push(n);
           }
+
+          // Reconcile directly with Firestore snapshot so deleted items stay gone
+          setNotifications(deduped);
+
+          // Detect brand-new unread items safely outside state updater
+          const brandNewUnread = deduped.filter(
+            (rn) => !rn.read && !seenNotificationIdsRef.current.has(rn.id)
+          );
+          deduped.forEach((rn) => seenNotificationIdsRef.current.add(rn.id));
+
+          if (brandNewUnread.length > 0 && !isInitialNotifSnapshotRef.current) {
+            const newest = brandNewUnread[0];
+            setTimeout(() => {
+              pushNotificationService.sendNotification({
+                title: newest.title || 'Taarifa Mpya ya Zenia',
+                body: newest.message || '',
+                image: newest.avatar,
+                tag: `zenia-${newest.type || 'general'}`,
+                data: {
+                  ...(newest.data || {}),
+                  sender: newest.title,
+                  conversationId: newest.data?.conversationId,
+                  senderId: newest.data?.senderId,
+                },
+                actions: [
+                  { action: 'view', title: 'Angalia' },
+                  { action: 'reply', title: 'Jibu' },
+                ],
+              });
+            }, 100);
+          }
+          isInitialNotifSnapshotRef.current = false;
         },
         (err) => {
           console.warn('Real-time notifications notice:', err);
@@ -713,7 +755,7 @@ export default function App() {
     } catch (e) {
       console.warn('Failed to listen to Firestore notifications:', e);
     }
-  }, [currentUser?.id, currentUser?.email, activeUser.id]);
+  }, [currentUser?.id, currentUser?.email, currentUser?.username, activeUser.id]);
 
   const handleSignOut = async () => {
     try {
@@ -835,7 +877,7 @@ export default function App() {
               email: isSavegamour ? 'savegamour@gmail.com' : isAdmin ? 'amytzee@gmail.com' : (user.email || data.email || 'user@zenia.app'),
               displayName,
               username,
-              role: isAdmin ? 'superadmin' : data.role || 'user',
+              role: isAdmin ? 'superadmin' : 'user',
               verified: isAdmin ? true : Boolean(data.verified),
               isOnline: true,
               lastActiveAt: Date.now(),
@@ -1498,7 +1540,7 @@ export default function App() {
             <NotificationsView
               onBack={() => setIsNotificationsOpen(false)}
               notifications={notifications}
-              onUpdateNotifications={setNotifications}
+              onUpdateNotifications={handleUpdateNotifications}
               currentUser={activeUser}
               onNavigate={(type, notifItem) => {
                 setIsNotificationsOpen(false);

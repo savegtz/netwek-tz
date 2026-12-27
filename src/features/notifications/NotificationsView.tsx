@@ -34,6 +34,24 @@ interface NotificationsViewProps {
   currentUser?: UserProfile | null;
 }
 
+function formatNotificationTime(value?: string): string {
+  if (!value) return '';
+  const ts = Date.parse(value);
+  if (Number.isNaN(ts)) return value;
+  const now = Date.now();
+  const diffSec = Math.floor((now - ts) / 1000);
+  if (diffSec >= 0 && diffSec < 60) return 'Sasa hivi';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin >= 1 && diffMin < 60) return `Dak ${diffMin}`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr >= 1 && diffHr < 24) return `Saa ${diffHr}`;
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString('sw-TZ', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (diffHr >= 24 && diffHr < 48) return `Jana, ${time}`;
+  const dateStr = d.toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${dateStr}, ${time}`;
+}
+
 export const NotificationsView: React.FC<NotificationsViewProps> = ({
   onBack,
   onNavigate,
@@ -469,15 +487,6 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                 ? 'Taarifa zako zote zimesafishwa. Hapa zitaonekana taarifa mpya za jumbe, maoni, na matukio.'
                 : 'Hakuna taarifa katika kitengo hiki kwa sasa.'}
             </p>
-            {notifications.length === 0 && (
-              <button
-                onClick={handleRestoreSample}
-                className="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-semibold flex items-center gap-2 transition-all active:scale-95 shadow-sm"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
-                Rejesha Sampuli ya Taarifa
-              </button>
-            )}
           </div>
         ) : (
           filtered.map((item) => {
@@ -545,7 +554,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                 <div className="flex-1 min-w-0 pr-1">
                   <div className="flex items-center justify-between gap-1 mb-0.5">
                     <h5 className="font-semibold text-xs text-white truncate">{item.title}</h5>
-                    <span className="text-[10px] text-slate-400 shrink-0">{item.createdAt}</span>
+                    <span className="text-[10px] text-slate-400 shrink-0">{formatNotificationTime(item.createdAt)}</span>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-snug line-clamp-2">
                     {item.message}

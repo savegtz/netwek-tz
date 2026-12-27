@@ -65,13 +65,23 @@ export function deduplicateUsers(users: UserProfile[]): UserProfile[] {
     if (existingIndex >= 0) {
       // Merge: retain the richer/authoritative record
       const prev = result[existingIndex];
+      const legacyIds = new Set([
+        '7w6ldhpczBOVpimURqrpQ3C',
+        'FCXkMkn1moZ5Vd8SR1IZuXJLDV42',
+        'FCXkMkn1moZ5Vd8SR1IZuXJL',
+        'current_user_id',
+      ]);
+      const isUserRealAuth = !user.id.startsWith('user_') && !legacyIds.has(user.id);
+      const isPrevRealAuth = !prev.id.startsWith('user_') && !legacyIds.has(prev.id);
       const isCurrentBetter =
-        (user.role === 'superadmin' && prev.role !== 'superadmin') ||
-        (user.verified && !prev.verified) ||
-        (!user.id.startsWith('user_') && prev.id.startsWith('user_')) ||
-        (user.id.length > 20 && prev.id === 'current_user_id') ||
-        ((user.walletBalance || 0) > (prev.walletBalance || 0)) ||
-        ((user.followersCount || 0) > (prev.followersCount || 0));
+        (isUserRealAuth && !isPrevRealAuth) ||
+        (isUserRealAuth === isPrevRealAuth && (
+          (user.role === 'superadmin' && prev.role !== 'superadmin') ||
+          (user.verified && !prev.verified) ||
+          ((user.lastActiveAt || 0) > (prev.lastActiveAt || 0)) ||
+          ((user.walletBalance || 0) > (prev.walletBalance || 0)) ||
+          ((user.followersCount || 0) > (prev.followersCount || 0))
+        ));
 
       result[existingIndex] = {
         ...(isCurrentBetter ? prev : user),
@@ -218,7 +228,7 @@ class UserDirectoryServiceImpl {
     try {
       const cached = localStorage.getItem('zenia_firestore_users_cache');
       const regRaw = localStorage.getItem(REGISTERED_USERS_REGISTRY_KEY);
-      const combinedInitial: UserProfile[] = [PRIMARY_ADMIN_PROFILE, PRIMARY_SAVEGAMOUR_PROFILE];
+      const combinedInitial: UserProfile[] = [PRIMARY_ADMIN_PROFILE];
       if (regRaw) {
         try {
           combinedInitial.push(...(JSON.parse(regRaw) as UserProfile[]));
@@ -422,7 +432,7 @@ class UserDirectoryServiceImpl {
                 displayName: resolvedDisplayName,
                 username: resolvedUsername,
                 email: resolvedEmail,
-                role: isAdmin ? 'superadmin' : data.role || 'user',
+                role: isAdmin ? 'superadmin' : 'user',
                 verified: isAdmin ? true : Boolean(data.verified),
                 isOnline: isAdmin ? true : isActuallyOnline,
                 lastSeen: (isAdmin || isActuallyOnline)
