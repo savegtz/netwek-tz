@@ -32,6 +32,7 @@ export const JobsControlCenter: React.FC<JobsControlCenterProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'under_review' | 'fake_only'>('all');
   const [selectedJob, setSelectedJob] = useState<AdminJobItem | null>(null);
+  const [confirmDeleteJobId, setConfirmDeleteJobId] = useState<string | null>(null);
 
   const persistJobs = (updated: AdminJobItem[]) => {
     setJobs(updated);
@@ -86,10 +87,7 @@ export const JobsControlCenter: React.FC<JobsControlCenterProps> = ({
     const target = jobs.find((j) => j.id === jobId);
     if (!target) return;
 
-    if (!window.confirm(`Je, una uhakika unataka kufuta tangazo la kazi "${target.title}" kutoka "${target.company}"?`)) {
-      return;
-    }
-
+    setConfirmDeleteJobId(null);
     const updated = jobs.filter((j) => j.id !== jobId);
     persistJobs(updated);
 
@@ -316,13 +314,33 @@ export const JobsControlCenter: React.FC<JobsControlCenterProps> = ({
                   </span>
                 </button>
 
-                <button
-                  onClick={() => handleDeleteJob(job.id)}
-                  className="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors"
-                  title="Futa tangazo la kazi"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {confirmDeleteJobId === job.id ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteJob(job.id)}
+                      className="px-2 py-1 rounded-lg bg-rose-500 text-white text-[11px] font-bold"
+                    >
+                      Thibitisha
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteJobId(null)}
+                      className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold"
+                    >
+                      Ghairi
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteJobId(job.id)}
+                    className="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors"
+                    title="Futa tangazo la kazi"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           ))

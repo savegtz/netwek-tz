@@ -412,47 +412,47 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
   };
 
   return (
-    <div className="pt-1.5 pb-2 px-3 border-b border-white/[0.06] select-none bg-transparent">
+    <div className="py-2.5 px-4 border-b border-white/[0.07] select-none bg-[#080B12]">
       {/* Stories Carousel with smooth touch scrolling */}
       <div className="relative group/carousel">
         {/* Left Scroll Arrow (Desktop only) */}
         <button
+          type="button"
           onClick={() => handleScroll('left')}
-          className="hidden md:flex absolute -left-1.5 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-[#0A0F1E]/90 hover:bg-[#121B33] text-white items-center justify-center border border-white/10 shadow-lg opacity-0 group-hover/carousel:opacity-100 transition-all active:scale-95"
-          aria-label="Scroll left"
+          className="hidden md:flex absolute -left-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#0F1420] hover:bg-[#151B2B] text-white items-center justify-center border border-white/10 shadow-md opacity-0 group-hover/carousel:opacity-100 transition-opacity"
+          aria-label="Sogeza kushoto"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
 
         {/* Right Scroll Arrow (Desktop only) */}
         <button
+          type="button"
           onClick={() => handleScroll('right')}
-          className="hidden md:flex absolute -right-1.5 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-[#0A0F1E]/90 hover:bg-[#121B33] text-white items-center justify-center border border-white/10 shadow-lg opacity-0 group-hover/carousel:opacity-100 transition-all active:scale-95"
-          aria-label="Scroll right"
+          className="hidden md:flex absolute -right-2 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#0F1420] hover:bg-[#151B2B] text-white items-center justify-center border border-white/10 shadow-md opacity-0 group-hover/carousel:opacity-100 transition-opacity"
+          aria-label="Sogeza kulia"
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-4 h-4" />
         </button>
 
         {/* Stories Row */}
         <div
           ref={scrollRef}
-          className="flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth py-2 px-1 overscroll-x-contain"
+          className="flex items-center gap-3.5 overflow-x-auto no-scrollbar scroll-smooth overscroll-x-contain"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          {/* ============================================================== */}
-          {/* 1. MY STORY AVATAR (Hali Yangu / Weka Mpya)                     */}
-          {/* Supports dynamic active style & multi-story stacked effect!   */}
-          {/* ============================================================== */}
-          <div className="flex flex-col items-center gap-2 shrink-0 group">
+          {/* 1. MY STORY AVATAR */}
+          <div className="flex flex-col items-center gap-1.5 shrink-0 group">
             <div className="relative">
               <button
+                type="button"
                 onClick={
                   myStories.length > 0
                     ? () => setViewerState({ isOpen: true, initialIndex: myFirstIndex >= 0 ? myFirstIndex : 0 })
                     : onOpenCreateStatus
                 }
                 className="focus:outline-none block active:scale-95 transition-transform"
-                title={myStories.length > 0 ? 'Tazama Hali Yangu' : 'Weka Hali Yako Mpya'}
+                title={myStories.length > 0 ? 'Tazama Hali Yangu' : 'Weka Hali Mpya'}
               >
                 <DynamicAvatar
                   src={currentUser?.photoURL || undefined}
@@ -467,94 +467,61 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
                   hasStory={myStories.length > 0}
                   storyCount={myStories.length > 0 ? myStories.length : 1}
                   showStoryBadge={myStories.length > 1}
-                  ringGradient="from-cyan-400 via-blue-500 to-indigo-600"
+                  ringGradient="from-cyan-400 via-cyan-500 to-blue-500"
                 />
               </button>
 
-              {/* Plus Badge at bottom-right for adding new story */}
               <button
+                type="button"
                 onClick={onOpenCreateStatus}
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-[8px] bg-gradient-to-tr from-cyan-400 to-blue-500 text-slate-950 flex items-center justify-center shadow-lg ring-2 ring-[#080B16] hover:scale-110 active:scale-95 transition-transform z-30"
-                title="Weka Story Mpya"
+                className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center justify-center ring-2 ring-[#080B12] transition-colors z-30"
+                title="Weka Hali Mpya"
+                aria-label="Weka Hali Mpya"
               >
-                <Plus className="w-4 h-4 stroke-[3]" />
+                <Plus className="w-3.5 h-3.5 stroke-[3]" />
               </button>
             </div>
 
             <button
+              type="button"
               onClick={
                 myStories.length > 0
                   ? () => setViewerState({ isOpen: true, initialIndex: myFirstIndex >= 0 ? myFirstIndex : 0 })
                   : onOpenCreateStatus
               }
-              className="text-[11px] sm:text-xs font-semibold text-slate-200 group-hover:text-cyan-300 transition-colors truncate max-w-[78px] sm:max-w-[88px] text-center leading-tight focus:outline-none"
+              className="text-[11px] font-medium text-slate-300 group-hover:text-white transition-colors truncate max-w-[68px] text-center leading-tight"
             >
               Hali Yangu
             </button>
           </div>
 
-          {/* ============================================================== */}
-          {/* 2. CONTACT / COMMUNITY STORY AVATARS (Friends & Verified only) */}
-          {/* Grouped by Author: Uses exact chosen avatarStyle shape!        */}
-          {/* ============================================================== */}
+          {/* 2. CONTACT / COMMUNITY STORY AVATARS */}
           {groupedAuthors.map((group) => {
             const firstName = group.authorName.split(' ')[0];
-            const isFood = group.type === 'food';
-            const isPoll = group.type === 'poll';
-            const isProduct = group.type === 'product';
-            const isEvent = group.type === 'event';
             const isMulti = group.stories.length > 1;
             const groupShape = group.stories[0]?.avatarStyle;
-
-            // Distinct gradient ring based on story category
-            let ringGradient = 'from-cyan-400 via-blue-500 to-indigo-500';
-            let microEmoji = '✨';
-
-            if (isFood) {
-              ringGradient = 'from-amber-400 via-orange-500 to-rose-500';
-              microEmoji = '🍔';
-            } else if (isPoll) {
-              ringGradient = 'from-blue-400 via-indigo-500 to-cyan-400';
-              microEmoji = '📊';
-            } else if (isProduct) {
-              ringGradient = 'from-emerald-400 via-teal-500 to-cyan-400';
-              microEmoji = '🛍️';
-            } else if (isEvent) {
-              ringGradient = 'from-purple-400 via-fuchsia-500 to-pink-500';
-              microEmoji = '🎟️';
-            }
 
             return (
               <button
                 key={group.authorId}
+                type="button"
                 onClick={() => setViewerState({ isOpen: true, initialIndex: group.firstIndex })}
-                className="flex flex-col items-center gap-2 shrink-0 group focus:outline-none"
-                title={`Tazama ${group.stories.length} ${
-                  group.stories.length > 1 ? 'stori za' : 'story ya'
-                } ${group.authorName}`}
+                className="flex flex-col items-center gap-1.5 shrink-0 group focus:outline-none active:scale-95 transition-transform"
+                title={`Tazama ${group.authorName}`}
               >
-                <div className="relative">
-                  {/* Dynamic Avatar with exact shape chosen for this story */}
-                  <DynamicAvatar
-                    src={group.authorPhoto}
-                    fallbackText={group.authorName}
-                    alt={group.authorName}
-                    size="story"
-                    styleVariant={groupShape}
-                    hasStory={true}
-                    storyCount={group.stories.length}
-                    showStoryBadge={isMulti}
-                    ringGradient={ringGradient}
-                  />
+                <DynamicAvatar
+                  src={group.authorPhoto}
+                  fallbackText={group.authorName}
+                  alt={group.authorName}
+                  size="story"
+                  styleVariant={groupShape}
+                  hasStory={true}
+                  storyCount={group.stories.length}
+                  showStoryBadge={isMulti}
+                  ringGradient="from-cyan-400 via-blue-500 to-cyan-500"
+                />
 
-                  {/* Micro Category Tag at bottom-right */}
-                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-[8px] bg-[#0D1224] border border-white/25 flex items-center justify-center text-[10px] shadow-sm ring-2 ring-[#080B16] z-20">
-                    {microEmoji}
-                  </span>
-                </div>
-
-                {/* Author Name */}
-                <span className="text-[11px] sm:text-xs font-semibold text-slate-200 group-hover:text-cyan-300 transition-colors truncate max-w-[78px] sm:max-w-[88px] text-center leading-tight">
+                <span className="text-[11px] font-medium text-slate-300 group-hover:text-white transition-colors truncate max-w-[68px] text-center leading-tight">
                   {firstName}
                 </span>
               </button>

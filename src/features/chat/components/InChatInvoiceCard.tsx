@@ -303,8 +303,28 @@ export const InChatInvoiceCard: React.FC<InChatInvoiceCardProps> = ({
 
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => {
-                  alert('Risiti imepakuliwa kwenye simu yako!');
+                  const receiptText = [
+                    'ZENIA - RISITI YA MALIPO',
+                    '========================',
+                    `Namba ya Ankara: ${invoice.invoiceNumber}`,
+                    `Maelezo: ${invoice.title}`,
+                    `Kiasi: ${invoice.currency} ${invoice.amount.toLocaleString()}`,
+                    `Njia: ${invoice.paymentMethod || selectedMethod}`,
+                    `Muda: ${invoice.paidAt || 'Papo hapo'}`,
+                    'Hali: IMETHIBITISHWA (VERIFIED)',
+                  ].join('\n');
+                  const safeInvoiceRef = (invoice.invoiceNumber || message.id || 'malipo').replace(/[^a-zA-Z0-9_-]/g, '-');
+                  const blob = new Blob([receiptText], { type: 'text/plain;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `zenia-risiti-${safeInvoiceRef}.txt`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
                   setIsReceiptModalOpen(false);
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"

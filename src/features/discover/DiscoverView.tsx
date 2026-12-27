@@ -28,7 +28,7 @@ import { userDirectoryService, deduplicateUsers } from '../../services/user/user
 import { userService } from '../../services/user/userService';
 import { friendshipService, matchesUser, SAVEGAMOUR_CANONICAL_ID } from '../../services/user/friendshipService';
 import { isUserOnline, formatUserLastSeen } from '../../services/user/presenceService';
-import { UserProfile } from '../../types';
+import { UserProfile, isUserAdmin } from '../../types';
 
 interface DiscoverViewProps {
   currentUser?: UserProfile | null;
@@ -63,6 +63,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [peopleFilter, setPeopleFilter] = useState<'all' | 'friends' | 'requests'>('all');
   const [, setRefreshTick] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
   const [directoryUsers, setDirectoryUsers] = useState<UserProfile[]>(() =>
     userDirectoryService.getAllUsers()
   );
@@ -97,10 +98,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const friendsList = friendshipService.getFriendsList(effectiveCurrentUserId);
 
   const categories = [
-    { id: 'creators', title: 'Creators', count: '14.2K Active', icon: Users, gradient: 'from-rose-500/25 to-pink-600/30 border-rose-500/40 text-rose-400' },
-    { id: 'businesses', title: 'Businesses', count: '8.9K Verified', icon: Briefcase, gradient: 'from-amber-500/25 to-orange-600/30 border-amber-500/40 text-amber-400' },
-    { id: 'communities', title: 'Communities', count: '3.4K Hubs', icon: Zap, gradient: 'from-cyan-500/25 to-blue-600/30 border-cyan-500/40 text-cyan-400' },
-    { id: 'products', title: 'Products', count: '45K Items', icon: ShoppingBag, gradient: 'from-emerald-500/25 to-teal-600/30 border-emerald-500/40 text-emerald-400' },
+    { id: 'creators', title: 'Wabunifu', count: 'Wasifu maarufu', icon: Users, gradient: '' },
+    { id: 'businesses', title: 'Biashara', count: 'Maduka na huduma', icon: Briefcase, gradient: '' },
+    { id: 'communities', title: 'Vikundi', count: 'Jamii na mijadala', icon: Zap, gradient: '' },
+    { id: 'products', title: 'Bidhaa', count: 'Soko la Zenia', icon: ShoppingBag, gradient: '' },
   ];
 
   const trendingItems = [
@@ -294,83 +295,85 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   });
 
   return (
-    <div className="w-full flex flex-col bg-[#070A12] text-white flex-1 pb-28 md:pb-12 select-none overflow-y-auto">
+    <div className="w-full h-full flex flex-col bg-[#080B12] text-white flex-1 pb-6 select-none overflow-y-auto overscroll-contain">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="sticky top-2 z-50 mx-4 p-3 bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border border-cyan-400/50 rounded-2xl shadow-2xl text-xs text-cyan-200 flex items-center justify-between animate-in slide-in-from-top-2">
-          <div className="flex items-center gap-2">
+        <div className="sticky top-2 z-50 mx-4 mt-2 px-4 py-2.5 bg-[#0F1420] border border-white/10 rounded-xl shadow-xl text-xs text-slate-100 flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>{toastMessage}</span>
+            <span className="truncate">{toastMessage}</span>
           </div>
           <button
+            type="button"
             onClick={() => setToastMessage(null)}
-            className="text-cyan-400 hover:text-white font-bold ml-2 p-1"
+            className="text-slate-400 hover:text-white font-semibold ml-2 p-1"
+            aria-label="Funga"
           >
             ✕
           </button>
         </div>
       )}
 
-      <div className="max-w-6xl mx-auto w-full flex flex-col flex-1">
-        {/* Search Bar */}
-        <div className="p-4 pb-2">
+      <div className="max-w-5xl mx-auto w-full flex flex-col flex-1 px-4 pt-4 gap-5">
+        {/* Search & Clean Segmented Tabs */}
+        <div className="flex flex-col gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tafuta watu (@username), marafiki, au kurasa..."
-              className="w-full bg-[#161B2E] border border-white/5 rounded-2xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
+              placeholder="Tafuta watu, marafiki au kurasa..."
+              className="w-full bg-[#0F1420] border border-white/[0.07] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500/60 transition-colors"
             />
           </div>
 
-          {/* Filter Chips: People, Trending, Nearby */}
-          <div className="flex items-center gap-2 mt-3">
+          <div className="flex items-center gap-5 border-b border-white/[0.07]">
             {[
-              { id: 'people', label: 'Watu & Marafiki (People)', icon: Users },
-              { id: 'trending', label: 'Trending', icon: Zap },
-              { id: 'nearby', label: 'Nearby', icon: MapPin },
+              { id: 'people', label: 'Watu' },
+              { id: 'trending', label: 'Vinavyovuma' },
+              { id: 'nearby', label: 'Karibu' },
             ].map((chip) => {
-              const Icon = chip.icon;
               const isSelected = activeChip === chip.id;
               return (
                 <button
                   key={chip.id}
+                  type="button"
                   onClick={() => setActiveChip(chip.id as any)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                  className={`relative pb-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
                     isSelected
-                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
-                      : 'bg-white/5 border-white/5 text-slate-400 hover:text-white'
+                      ? 'text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
                   {chip.label}
+                  {isSelected && (
+                    <span className="absolute bottom-0 inset-x-0 h-[2px] bg-cyan-400 rounded-t-full" />
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* 4 Category Tiles (Creators, Businesses, Communities, Products) */}
-        <div className="px-4 py-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {/* 4 Clean Category Tiles */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {categories.map((cat) => {
             const Icon = cat.icon;
             return (
               <button
                 key={cat.id}
+                type="button"
                 onClick={() => onSelectCategory(cat.id)}
-                className={`p-3 rounded-2xl bg-gradient-to-br ${cat.gradient} border flex items-center justify-between text-left transition-all hover:scale-[1.02] active:scale-95 group shadow-sm`}
+                className="p-3.5 rounded-2xl bg-[#0F1420] hover:bg-[#151B2B] border border-white/[0.07] flex items-center justify-between text-left transition-colors active:scale-[0.98]"
               >
-                <div>
-                  <h4 className="font-bold text-xs text-white group-hover:text-cyan-200">
+                <div className="min-w-0">
+                  <h4 className="font-semibold text-sm text-white truncate">
                     {cat.title}
                   </h4>
-                  <p className="text-[10px] text-slate-300 font-medium">{cat.count}</p>
+                  <p className="text-xs text-slate-400 truncate mt-0.5">{cat.count}</p>
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-black/20 flex items-center justify-center shrink-0">
-                  <Icon className="w-4 h-4" />
-                </div>
+                <Icon className="w-5 h-5 text-cyan-400 shrink-0 ml-2" />
               </button>
             );
           })}
@@ -378,58 +381,55 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
         {/* People Directory with Friendship Controls */}
         {activeChip === 'people' && (
-          <div className="p-4 flex flex-col gap-3">
-            {/* Friendship Header & Subtabs */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
               <div>
-                <h4 className="font-bold text-sm text-white flex items-center gap-2">
-                  <Users className="w-4 h-4 text-cyan-400" />
-                  <span>Mtandao wa Marafiki (Friendship & Follow System)</span>
+                <h4 className="font-semibold text-base text-white">
+                  Watu na Marafiki
                 </h4>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Omba urafiki ili muanze kuchat, kupigiana simu, na kuona status za kila siku.
+                  Tuma ombi la urafiki ili muanze kuchati na kupigiana simu.
                 </p>
               </div>
 
-              {/* Subtabs: All, Friends, Requests Received */}
-              <div className="flex items-center gap-1.5 bg-[#12172A] p-1 rounded-2xl border border-white/5 self-start sm:self-auto">
+              <div className="inline-flex items-center gap-1 bg-[#0F1420] p-1 rounded-xl border border-white/[0.07] self-start sm:self-auto">
                 <button
+                  type="button"
                   onClick={() => setPeopleFilter('all')}
-                  className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                     peopleFilter === 'all'
-                      ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
+                      ? 'bg-cyan-500 text-slate-950 font-semibold'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  Wote ({allActivePeople.length})
+                  Wote · {allActivePeople.length}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setPeopleFilter('friends')}
-                  className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
                     peopleFilter === 'friends'
-                      ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
+                      ? 'bg-cyan-500 text-slate-950 font-semibold'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  <span>Marafiki</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/30 text-emerald-300 font-bold">
-                    {friendsList.length}
-                  </span>
+                  Marafiki · {friendsList.length}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setPeopleFilter('requests')}
-                  className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 relative ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                     peopleFilter === 'requests'
-                      ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
+                      ? 'bg-cyan-500 text-slate-950 font-semibold'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   <span>Maombi</span>
                   {pendingReceived.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-bold animate-pulse">
-                      {pendingReceived.length}
+                    <span className={`text-[11px] font-mono tabular-nums font-bold ${peopleFilter === 'requests' ? 'text-slate-950' : 'text-rose-400'}`}>
+                      · {pendingReceived.length}
                     </span>
                   )}
                 </button>
@@ -680,21 +680,47 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                             <span>Omba Urafiki (Follow)</span>
                           </button>
 
-                          {/* Delete Contact Button */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (window.confirm(`Una uhakika unataka kumfuta kabisa @${person.username} (${person.displayName}) kwenye mfumo?`)) {
-                                userService.deleteUser(person.id, person.username, person.displayName);
-                                showToast(`Mtumiaji @${person.username} amefutwa kabisa.`);
-                              }
-                            }}
-                            className="p-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-white/5 hover:border-rose-500/30 transition-all active:scale-90"
-                            title={`Futa mtumiaji huyu kabisa`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {/* Delete Contact Button (Admin Only) */}
+                          {isUserAdmin(currentUser) && (
+                            confirmDeleteUserId === person.id ? (
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    userService.deleteUser(person.id, person.username, person.displayName);
+                                    setConfirmDeleteUserId(null);
+                                    showToast(`Mtumiaji @${person.username} amefutwa kabisa.`);
+                                  }}
+                                  className="px-2 py-1.5 rounded-xl bg-rose-500 text-white text-[10px] font-bold active:scale-95 transition-all"
+                                >
+                                  Thibitisha
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setConfirmDeleteUserId(null);
+                                  }}
+                                  className="px-2 py-1.5 rounded-xl bg-white/10 text-slate-300 text-[10px] font-semibold"
+                                >
+                                  Hapana
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setConfirmDeleteUserId(person.id);
+                                }}
+                                className="p-1.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-white/5 hover:border-rose-500/30 transition-all active:scale-90"
+                                title="Futa mtumiaji huyu (Admin pekee)"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )
+                          )}
                         </div>
                       )}
                     </div>

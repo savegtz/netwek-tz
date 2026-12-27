@@ -619,7 +619,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   // ==============================================================
   if (!currentUser) {
     return (
-      <div className="w-full h-full flex flex-col bg-[#070A14] text-white overflow-y-auto overscroll-contain scroll-smooth pb-28 md:pb-16 px-3.5 sm:px-4 py-4 sm:py-6">
+      <div className="w-full h-full flex flex-col bg-[#080B12] text-white overflow-y-auto overscroll-contain scroll-smooth pb-8 px-4 py-5">
         <div className="max-w-sm sm:max-w-md mx-auto w-full flex flex-col items-center">
           {/* Top Quick Bar (Night/Light Mode & Admin) */}
           <div className="w-full flex items-center justify-between mb-4">
@@ -1083,8 +1083,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   return (
     <div
       className={`w-full h-full flex flex-col ${
-        isDark ? 'bg-[#070A14] text-white' : 'bg-slate-50 text-slate-900'
-      } overflow-y-auto overscroll-contain scroll-smooth pb-28 md:pb-16 select-text transition-colors`}
+        isDark ? 'bg-[#080B12] text-white' : 'bg-slate-50 text-slate-900'
+      } overflow-y-auto overscroll-contain scroll-smooth pb-8 select-text transition-colors`}
     >
       {/* Toast Notification Banner */}
       {toastMessage && (

@@ -717,9 +717,9 @@ export const CommunityView: React.FC<CommunityViewProps> = ({
 
   return (
     <div
-      className={`w-full flex flex-col ${
-        isDark ? 'bg-[#070A12] text-white' : 'bg-[#F8FAFC] text-slate-900'
-      } flex-1 pb-36 sm:pb-24 select-none overflow-y-auto min-h-screen transition-colors`}
+      className={`w-full h-full flex flex-col ${
+        isDark ? 'bg-[#080B12] text-white' : 'bg-[#F8FAFC] text-slate-900'
+      } flex-1 pb-6 select-none overflow-y-auto overscroll-contain transition-colors`}
     >
       {/* Toast Feedback */}
       {toastMessage && (

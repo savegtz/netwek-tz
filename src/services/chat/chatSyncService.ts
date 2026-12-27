@@ -7,6 +7,7 @@ import {
   onSnapshot,
   query,
   orderBy,
+  limit,
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
@@ -246,14 +247,17 @@ export const ChatSyncService = {
       chatChannel.addEventListener('message', handleBroadcast);
     }
 
-    // 3. Listen to Firestore collection in real-time on all target IDs
+    // 3. Listen to Firestore collection in real-time on bounded target IDs (max 4 to prevent listener explosion & quota burn)
     const unsubsFirestore: (() => void)[] = [];
-    const listenTargetIds = Array.from(new Set([canonicalId, conversationId, ...equivalentIds].filter(Boolean)));
+    const ackedDeliveredIds = new Set<string>();
+    const listenTargetIds = Array.from(
+      new Set([canonicalId, conversationId, ...equivalentIds].filter(Boolean))
+    ).slice(0, 4);
 
     for (const cId of listenTargetIds) {
       try {
         const messagesRef = collection(db, 'conversations', cId, 'messages');
-        const q = query(messagesRef);
+        const q = query(messagesRef, limit(150));
 
         const unsub = onSnapshot(
           q,
@@ -263,13 +267,23 @@ export const ChatSyncService = {
               snapshot.forEach((docSnap) => {
                 const data = docSnap.data();
                 const msgStatus = data.status || 'sent';
+                const ackKey = `${cId}:${docSnap.id}`;
 
-                // Real-time Delivery Acknowledgement (WhatsApp / Coding Cafe standard):
-                // When recipient receives a sent message, mark it as delivered so sender gets double ticks
-                if (currentUserId && !matchesUser(currentUserId, data.senderId) && msgStatus === 'sent') {
-                  try {
-                    setDoc(doc(db, 'conversations', cId, 'messages', docSnap.id), { status: 'delivered' }, { merge: true });
-                  } catch (_) {}
+                // Real-time Delivery Acknowledgement guarded per message ID to prevent repeated writes inside onSnapshot
+                if (
+                  currentUserId &&
+                  !matchesUser(currentUserId, data.senderId) &&
+                  msgStatus === 'sent' &&
+                  !ackedDeliveredIds.has(ackKey)
+                ) {
+                  ackedDeliveredIds.add(ackKey);
+                  setDoc(
+                    doc(db, 'conversations', cId, 'messages', docSnap.id),
+                    { status: 'delivered' },
+                    { merge: true }
+                  ).catch(() => {
+                    ackedDeliveredIds.delete(ackKey);
+                  });
                 }
 
                 remoteMsgs.push({
@@ -743,7 +757,6 @@ export const ChatSyncService = {
             if (
               partNorm === ADMIN_CANONICAL_ID ||
               part === 'current_user_id' ||
-              part === ADMIN_CANONICAL_ID ||
               part.toLowerCase().includes('amytzee')
             ) {
               return true;
@@ -757,7 +770,7 @@ export const ChatSyncService = {
 
     let unsubFirestore: (() => void) | null = null;
     try {
-      const convsColl = collection(db, 'conversations');
+      const convsColl = query(collection(db, 'conversations'), limit(100));
       unsubFirestore = onSnapshot(
         convsColl,
         (snapshot) => {

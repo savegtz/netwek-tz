@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, deleteDoc, query, limit } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { FriendshipStatus, FriendRelationship } from '../../types';
 import { userService } from './userService';
@@ -236,7 +236,7 @@ class FriendshipServiceImpl {
     this.hasInitializedFirestore = true;
 
     try {
-      const friendshipsCol = collection(db, 'friendships');
+      const friendshipsCol = query(collection(db, 'friendships'), limit(200));
       this.unsubscribeFirestore = onSnapshot(
         friendshipsCol,
         (snapshot) => {

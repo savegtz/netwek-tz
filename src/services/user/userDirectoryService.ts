@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, getDocs, setDoc, deleteDoc, query } from 'firebase/firestore';
+import { collection, doc, onSnapshot, getDocs, setDoc, deleteDoc, query, limit } from 'firebase/firestore';
 import { db, auth } from '../firebase/config';
 import { UserProfile } from '../../types';
 import { userService } from './userService';
@@ -403,7 +403,7 @@ class UserDirectoryServiceImpl {
 
     // Attach real-time Firestore listener to 'users' collection
     try {
-      const usersCol = collection(db, 'users');
+      const usersCol = query(collection(db, 'users'), limit(200));
       this.unsubscribeFirestore = onSnapshot(
         usersCol,
         async (snapshot) => {

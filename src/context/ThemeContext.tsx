@@ -49,7 +49,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.add('dark');
       body.classList.remove('light');
       body.classList.add('dark');
-      body.style.backgroundColor = '#06080F';
+      body.style.backgroundColor = '#080B12';
       body.style.color = '#F1F5F9';
     }
   }, [theme]);

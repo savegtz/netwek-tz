@@ -74,6 +74,8 @@ export const StatusFeed: React.FC<StatusFeedProps> = ({
   onStartChatWithBusiness,
   customStatuses = [],
 }) => {
+  const [sharedStatusId, setSharedStatusId] = useState<string | null>(null);
+
   // Rich Default Status Items matching all prompt specifications
   const initialStatuses: StatusItem[] = [
     // 1. ZEBRA RESTAURANT (Food Story)
@@ -607,7 +609,7 @@ export const StatusFeed: React.FC<StatusFeedProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#070A12] text-white flex-1 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] md:pb-12 select-none overflow-y-auto">
+    <div className="w-full h-full flex flex-col bg-[#080B12] text-white flex-1 pb-6 select-none overflow-y-auto overscroll-contain">
       <div className="max-w-4xl mx-auto w-full flex flex-col flex-1">
         {/* Top Status Story Avatars Carousel (Clean, Orderly & World-Class) */}
         <div className="px-3.5 pt-3 pb-3 border-b border-white/[0.06] bg-[#0A0D18]">
@@ -1774,14 +1776,18 @@ export const StatusFeed: React.FC<StatusFeedProps> = ({
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText(window.location.href);
-                      alert('Status imeshirikishwa!');
+                      navigator.clipboard?.writeText(window.location.href).catch(() => {});
+                      setSharedStatusId(currentStatus.id);
+                      window.setTimeout(() => {
+                        setSharedStatusId((prev) => (prev === currentStatus.id ? null : prev));
+                      }, 2200);
                     }}
-                    className="flex items-center gap-1.5 hover:text-white"
+                    className="flex items-center gap-1.5 hover:text-white transition-colors"
                   >
                     <Share2 className="w-4 h-4" />
-                    <span>{currentStatus.sharesCount}</span>
+                    <span>{sharedStatusId === currentStatus.id ? 'Imeshirikishwa!' : currentStatus.sharesCount}</span>
                   </button>
                 </div>
 

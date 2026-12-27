@@ -54,21 +54,14 @@ export const RideRequestView: React.FC<RideRequestViewProps> = ({ onBack, onStar
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#070A12] text-white flex-1 pb-28 md:pb-12 select-none">
+    <div className="w-full h-full flex flex-col bg-[#080B12] text-white flex-1 pb-6 select-none overflow-y-auto overscroll-contain">
       <div className="max-w-4xl mx-auto w-full flex flex-col flex-1">
-      {/* Header */}
-      <div className="p-4 flex items-center justify-between border-b border-white/5">
-        <div className="flex items-center gap-2">
-          {onBack && (
-            <button onClick={onBack} className="p-1 text-slate-400 hover:text-white">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-          )}
-          <h3 className="font-bold text-base text-white">Ride Request</h3>
+      {/* Compact Title Strip */}
+      <div className="px-4 pt-4 pb-1 flex items-center justify-between">
+        <div>
+          <h3 className="font-bold text-lg text-white">Omba Usafiri</h3>
+          <p className="text-xs text-slate-400">Chagua mahali unapoenda kwa haraka</p>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-medium">
-          Zenia Mobility
-        </span>
       </div>
 
       {/* Responsive 2-Column Grid on Desktop */}

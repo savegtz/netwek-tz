@@ -69,8 +69,8 @@ export const JobsView: React.FC<JobsViewProps> = ({ currentUser }) => {
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#070A12] text-white flex-1 pb-28 md:pb-12 select-none">
-      <div className="max-w-7xl mx-auto w-full flex flex-col flex-1">
+    <div className="w-full h-full flex flex-col bg-[#080B12] text-white flex-1 pb-6 select-none overflow-y-auto overscroll-contain">
+      <div className="max-w-6xl mx-auto w-full flex flex-col flex-1">
         {/* Search Bar */}
       <div className="p-4 pb-2">
         <div className="relative">

@@ -105,6 +105,7 @@ export const GroupChatRoom: React.FC<GroupChatRoomProps> = ({
 
   // Toast feedback state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -517,18 +518,37 @@ export const GroupChatRoom: React.FC<GroupChatRoomProps> = ({
             </button>
 
             {/* Delete Group Chat Button */}
-            <button
-              onClick={() => {
-                if (window.confirm('Una uhakika unataka kufuta mazungumzo ya kikundi hiki?')) {
-                  if (onDeleteConversation) onDeleteConversation(conversation.id);
-                  onBack();
-                }
-              }}
-              className="p-2 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 rounded-xl transition-colors"
-              title="Futa Mazungumzo ya Kikundi"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            {confirmDeleteGroup ? (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onDeleteConversation) onDeleteConversation(conversation.id);
+                    setConfirmDeleteGroup(false);
+                    onBack();
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-bold"
+                >
+                  Futa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteGroup(false)}
+                  className="px-2 py-1 rounded-lg bg-white/10 text-slate-300 text-[10px]"
+                >
+                  Ghairi
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteGroup(true)}
+                className="p-2 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 rounded-xl transition-colors"
+                title="Futa Mazungumzo ya Kikundi"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
 
             {/* In-chat search button */}
             <button

@@ -91,12 +91,12 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
   }, [shopToast]);
 
   const categories = [
-    { id: 'All', label: 'All', icon: Sparkles },
-    { id: 'Electronics', label: 'Electronics', icon: Laptop },
-    { id: 'Fashion', label: 'Fashion', icon: Shirt },
-    { id: 'Home', label: 'Home', icon: Home },
-    { id: 'Beauty', label: 'Beauty', icon: Sparkles },
-    { id: 'Sports', label: 'Sports', icon: Activity },
+    { id: 'All', label: 'Zote', icon: Sparkles },
+    { id: 'Electronics', label: 'Elektroniki', icon: Laptop },
+    { id: 'Fashion', label: 'Mitindo', icon: Shirt },
+    { id: 'Home', label: 'Nyumbani', icon: Home },
+    { id: 'Beauty', label: 'Urembo', icon: Sparkles },
+    { id: 'Sports', label: 'Michezo', icon: Activity },
   ];
 
   const filteredProducts = products.filter((p) => {
@@ -171,143 +171,136 @@ export const ShopMarketplace: React.FC<ShopMarketplaceProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#070A12] text-white flex-1 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] md:pb-12 select-none overflow-y-auto">
-      <div className="max-w-7xl mx-auto w-full flex flex-col flex-1 relative">
-        {/* In-UI Toast Notice */}
+    <div className="w-full h-full flex flex-col bg-[#080B12] text-white flex-1 pb-6 select-none overflow-y-auto overscroll-contain">
+      <div className="max-w-6xl mx-auto w-full flex flex-col flex-1 px-4 pt-4 gap-5">
         {shopToast && (
-          <div className="mx-4 mt-2 p-3 rounded-2xl bg-gradient-to-r from-cyan-950 via-[#0E1528] to-slate-900 border border-cyan-500/40 text-cyan-200 text-xs font-semibold shadow-xl flex items-center justify-between animate-in slide-in-from-top-2 z-40">
-            <div className="flex items-center gap-2">
+          <div className="px-4 py-2.5 rounded-xl bg-[#0F1420] border border-white/10 text-slate-100 text-xs font-medium shadow-xl flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
               <Check className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>{shopToast}</span>
+              <span className="truncate">{shopToast}</span>
             </div>
             <button
+              type="button"
               onClick={() => setShopToast(null)}
-              className="text-cyan-400/80 hover:text-white text-xs ml-2 font-bold"
+              className="text-slate-400 hover:text-white text-xs ml-2 font-semibold"
+              aria-label="Funga"
             >
               ✕
             </button>
           </div>
         )}
 
-        {/* Search Bar & Cart Action */}
-      <div className="px-4 pt-3 pb-2 flex items-center gap-2">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search products, tech, fashion..."
-            className="w-full bg-[#121626] border border-white/[0.08] rounded-2xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 transition-colors shadow-inner"
-          />
+        {/* Search Bar & Cart */}
+        <div className="flex items-center gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tafuta bidhaa..."
+              className="w-full bg-[#0F1420] border border-white/[0.07] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500/60 transition-colors"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsAddProductOpen(true)}
+            className="min-h-[42px] px-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            title="Weka bidhaa mpya"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span className="hidden sm:inline">Weka Bidhaa</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCartOpen(true)}
+            className="min-h-[42px] min-w-[42px] rounded-xl bg-[#0F1420] border border-white/[0.07] hover:border-white/20 text-slate-200 flex items-center justify-center transition-colors relative shrink-0"
+            title="Kikapu"
+            aria-label="Kikapu"
+          >
+            <ShoppingBag className="w-[18px] h-[18px] text-cyan-400" />
+            {cart.length > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-cyan-500 text-[10px] font-bold text-slate-950 flex items-center justify-center tabular-nums">
+                {cart.reduce((s, i) => s + i.quantity, 0)}
+              </span>
+            )}
+          </button>
         </div>
 
-        <button
-          onClick={() => setIsCartOpen(true)}
-          className="p-2.5 rounded-2xl bg-[#121626] border border-white/[0.08] hover:border-cyan-500/40 text-slate-200 hover:text-white transition-all relative active:scale-95 shrink-0"
-          title="Shopping Cart"
-        >
-          <ShoppingBag className="w-5 h-5 text-cyan-400" />
-          {cart.length > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-cyan-400 text-[9px] font-black text-slate-950 flex items-center justify-center shadow-md animate-scale">
-              {cart.reduce((s, i) => s + i.quantity, 0)}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Categories Row (Electronics, Fashion, Home, Beauty, Sports) */}
-      <div className="px-4 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar">
-        {categories.map((cat) => {
-          const Icon = cat.icon;
-          const isSelected = selectedCategory === cat.id;
-          return (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className="flex flex-col items-center gap-1.5 shrink-0 group active:scale-95 transition-all"
-            >
-              <div
-                className={`w-12 h-12 rounded-2xl border flex items-center justify-center transition-all ${
+        {/* Clean Category Filter Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {categories.map((cat) => {
+            const Icon = cat.icon;
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-medium shrink-0 transition-colors whitespace-nowrap ${
                   isSelected
-                    ? 'bg-gradient-to-tr from-cyan-500/20 to-purple-500/20 border-cyan-400 text-cyan-300 shadow-sm'
-                    : 'bg-[#121626] border-white/5 text-slate-400 hover:text-white'
+                    ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300 font-semibold'
+                    : 'bg-[#0F1420] border-white/[0.06] text-slate-300 hover:text-white hover:border-white/15'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-              </div>
-              <span
-                className={`text-[10px] font-medium ${
-                  isSelected ? 'text-cyan-300 font-bold' : 'text-slate-400'
-                }`}
-              >
-                {cat.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <Icon className="w-3.5 h-3.5" />
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Hero Mega Sale Banner */}
-      <div className="px-4 py-2">
-        <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-purple-700 via-pink-600 to-amber-500 p-4 shadow-xl flex items-center justify-between">
-          <div className="max-w-[62%] z-10">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">
-              Limited Offer
-            </span>
-            <h3 className="text-xl font-black text-white leading-tight mt-1 mb-2 tracking-tight">
-              Up to 50% Off <br />
-              Mega Sale
+        {/* Calm, Refined Promo Card */}
+        <div className="rounded-2xl bg-[#0F1420] border border-white/[0.07] p-5 flex items-center justify-between gap-4">
+          <div className="max-w-md">
+            <p className="text-xs font-medium text-cyan-400 mb-1">Ofa za wiki hii</p>
+            <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mb-3">
+              Punguzo hadi 50% kwenye vifaa vya elektroniki
             </h3>
             <button
+              type="button"
               onClick={() => setSelectedCategory('Electronics')}
-              className="px-4 py-1.5 rounded-full bg-white text-slate-950 font-extrabold text-xs shadow-md hover:bg-slate-100 active:scale-95 transition-all"
+              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs sm:text-sm transition-colors"
             >
-              Shop Now
+              Tazama Ofa
             </button>
           </div>
 
           <SafeImage
             src={aminaAvatar}
-            fallbackText="Sale"
-            alt="Fashion model"
-            className="w-20 h-24 sm:w-24 sm:h-28 object-cover rounded-2xl ring-2 ring-white/20 shadow-xl shrink-0"
+            fallbackText="Zenia Soko"
+            alt="Soko la Zenia"
+            className="hidden sm:block w-28 h-28 object-cover rounded-2xl shrink-0"
           />
         </div>
-      </div>
 
-      {/* Featured Products Section matching Screenshot 4 */}
-      <div className="px-5 pt-3 pb-1 flex items-center justify-between">
-        <h4 className="font-bold text-sm text-white">Featured Products</h4>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setIsAddProductOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 active:scale-95 transition-all shadow-md shadow-cyan-500/20"
-            title="Weka Bidhaa Mpya Sokoni"
-          >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Weka Bidhaa</span>
-          </button>
-          <button
-            onClick={() => setSelectedCategory('All')}
-            className="text-xs text-slate-400 hover:text-white hover:underline font-semibold"
-          >
-            See All
-          </button>
+        {/* Featured Products Heading */}
+        <div className="flex items-center justify-between">
+          <h4 className="font-semibold text-base text-white">Bidhaa Maarufu</h4>
+          {selectedCategory !== 'All' && (
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('All')}
+              className="text-xs text-cyan-400 hover:underline font-medium"
+            >
+              Onyesha zote
+            </button>
+          )}
         </div>
-      </div>
 
-      {/* 2-Column Product Grid on mobile, up to 6 columns on desktop */}
-      <div className="p-4 sm:p-5 pt-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5 sm:gap-4">
-        {filteredProducts.map((product) => (
-          <div
-            key={product.id}
-            className="rounded-[22px] bg-[#121727] border border-white/5 p-3 flex flex-col justify-between transition-all group hover:border-cyan-500/30"
-          >
-            {/* Image */}
+        {/* Responsive Product Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+          {filteredProducts.map((product) => (
             <div
-              onClick={() => setSelectedProduct(product)}
-              className="relative aspect-square rounded-2xl overflow-hidden bg-black/40 mb-2.5 cursor-pointer"
+              key={product.id}
+              className="rounded-2xl bg-[#0F1420] border border-white/[0.07] p-3 flex flex-col justify-between transition-colors hover:border-white/15 group"
+            >
+              {/* Image */}
+              <div
+                onClick={() => setSelectedProduct(product)}
+                className="relative aspect-square rounded-xl overflow-hidden bg-[#151B2B] mb-2.5 cursor-pointer"
             >
               <SafeImage
                 src={product.images[0]}

@@ -13,19 +13,31 @@ export interface VoiceAnalysisResult {
 
 class AIServiceImpl {
   public async generateChatResponse(messages: AIChatMessage[], systemInstruction?: string): Promise<string> {
+    const safeMessages = (Array.isArray(messages) ? messages : [])
+      .filter((m) => m && typeof m.content === 'string' && m.content.trim().length > 0)
+      .slice(-20)
+      .map((m) => ({
+        role: m.role === 'assistant' ? 'assistant' as const : 'user' as const,
+        content: m.content.trim().slice(0, 4000),
+      }));
+
     try {
       const response = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages, systemInstruction }),
+        body: JSON.stringify({
+          messages: safeMessages,
+          systemInstruction: typeof systemInstruction === 'string' ? systemInstruction.slice(0, 1500) : undefined,
+        }),
       });
       if (!response.ok) throw new Error(`AI request failed with code ${response.status}`);
       const data = await response.json();
-      return data.text || 'I could not generate a response at this moment.';
+      return typeof data?.text === 'string' && data.text.trim()
+        ? data.text
+        : 'I could not generate a response at this moment.';
     } catch (error) {
       console.warn('AI Server endpoint fallback:', error);
-      // Helpful fallback response if dev environment is initializing
-      const lastMsg = messages[messages.length - 1]?.content.toLowerCase() || '';
+      const lastMsg = safeMessages[safeMessages.length - 1]?.content?.toLowerCase() || '';
       if (lastMsg.includes('caption')) {
         return '✨ Sunset vibes in Zanzibar. Endless horizons, coastal breeze, and unforgettable moments. 🌊🌴 #ZeniaTravel #IslandLife';
       }

@@ -68,6 +68,7 @@ export const FoodOrderModal: React.FC<FoodOrderModalProps> = ({
 
   // Delivery Details
   const [deliveryAddress, setDeliveryAddress] = useState('Masaki, Haile Selassie Rd, Dar es Salaam');
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
 
   // Dine-in Details
@@ -422,27 +423,34 @@ export const FoodOrderModal: React.FC<FoodOrderModalProps> = ({
 
                   <div className="flex items-center gap-2 pt-1 flex-wrap">
                     <button
-                      onClick={() => alert('Location imeigizwa kwenye ramani!')}
+                      type="button"
+                      onClick={() => setActionNotice('Eneo la Zebra Restaurant limeonyeshwa: Masaki, Dar es Salaam.')}
                       className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1"
                     >
                       <MapPin className="w-3.5 h-3.5 text-amber-400" />
                       <span>Tazama Ramani</span>
                     </button>
-                    <button
-                      onClick={() => window.open('https://maps.google.com', '_blank')}
+                    <a
+                      href="https://maps.google.com/?q=Masaki+Dar+es+Salaam"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-semibold flex items-center gap-1"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Fungua Google Maps</span>
-                    </button>
+                    </a>
                     <button
-                      onClick={() => alert('Inafungua Bolt ride app...')}
+                      type="button"
+                      onClick={() => setActionNotice('Omba usafiri moja kwa moja kupitia sehemu ya Usafiri (Zenia Rides).')}
                       className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1"
                     >
                       <Car className="w-3.5 h-3.5" />
-                      <span>Fungua Bolt Ride</span>
+                      <span>Fungua Usafiri</span>
                     </button>
                   </div>
+                  {actionNotice && (
+                    <p className="text-[11px] text-cyan-300 pt-1">{actionNotice}</p>
+                  )}
                 </div>
               )}
 

@@ -2,14 +2,16 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, Plugin } from 'vite';
-import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import dns from 'node:dns';
+import { handleAiChatRequest, MAX_REQUEST_BODY_BYTES } from './server/aiHandler';
 
 // Ensure IPv4 is resolved first to prevent IPv6 blackhole timeouts in container environments
 try {
   dns.setDefaultResultOrder('ipv4first');
-} catch (_) {}
+} catch {
+  // Ignore on runtimes that disallow changing DNS result order
+}
 
 dotenv.config();
 
@@ -17,92 +19,43 @@ function aiApiPlugin(): Plugin {
   return {
     name: 'ai-api-plugin',
     configureServer(server) {
-      server.middlewares.use('/api/ai/chat', async (req, res) => {
+      server.middlewares.use('/api/ai/chat', (req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+
         if (req.method !== 'POST') {
           res.statusCode = 405;
           res.end(JSON.stringify({ error: 'Method not allowed' }));
           return;
         }
+
         let body = '';
-        req.on('data', (chunk) => {
+        let byteLength = 0;
+        let aborted = false;
+
+        req.on('data', (chunk: Buffer | string) => {
+          if (aborted) return;
+          byteLength += typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length;
+          if (byteLength > MAX_REQUEST_BODY_BYTES) {
+            aborted = true;
+            res.statusCode = 413;
+            res.end(JSON.stringify({ error: 'Payload too large' }));
+            req.destroy();
+            return;
+          }
           body += chunk;
         });
+
         req.on('end', async () => {
+          if (aborted) return;
           try {
-            const { messages, systemInstruction } = JSON.parse(body || '{}');
-
-            // Quick health-check / ping optimization
-            const lastMsg = (messages?.[messages.length - 1]?.content || '').trim().toLowerCase();
-            if (lastMsg === 'ping' && messages?.length === 1) {
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ text: 'pong', status: 'ready' }));
-              return;
-            }
-
-            const apiKey = process.env.GEMINI_API_KEY;
-            if (!apiKey) {
-              res.setHeader('Content-Type', 'application/json');
-              res.end(
-                JSON.stringify({
-                  text: 'Habari! Zenia AI iko tayari kukusaidia. Karibu uulize swali au uombe ushauri wowote.',
-                })
-              );
-              return;
-            }
-
-            const ai = new GoogleGenAI({
-              apiKey,
-              httpOptions: {
-                headers: {
-                  'User-Agent': 'aistudio-build',
-                },
-                timeout: 15000,
-              },
-            });
-
-            const contents = (messages || []).map((m: any) => ({
-              role: m.role === 'assistant' ? 'model' : 'user',
-              parts: [{ text: m.content || '' }],
-            }));
-
-            let generatedText = '';
-            // Try gemini-3.1-flash-lite first for high reliability and ultra-fast speed
-            try {
-              const response = await ai.models.generateContent({
-                model: 'gemini-3.1-flash-lite',
-                contents,
-                config: {
-                  systemInstruction:
-                    systemInstruction ||
-                    'You are the intelligent assistant inside Zenia, an all-in-one superapp for connecting, creating, discovering, and earning. Keep responses friendly, helpful, and concise.',
-                },
-              });
-              generatedText = response.text || '';
-            } catch (primaryErr: any) {
-              console.warn('Primary model note, checking fallback:', primaryErr?.message || primaryErr);
-              const fallbackResponse = await ai.models.generateContent({
-                model: 'gemini-3.8-flash',
-                contents,
-                config: {
-                  systemInstruction:
-                    systemInstruction ||
-                    'You are the intelligent assistant inside Zenia, an all-in-one superapp for connecting, creating, discovering, and earning. Keep responses friendly, helpful, and concise.',
-                },
-              });
-              generatedText = fallbackResponse.text || '';
-            }
-
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ text: generatedText }));
-          } catch (err: any) {
-            console.warn('Gemini API graceful fallback:', err?.message || err);
-            res.statusCode = 200;
-            res.setHeader('Content-Type', 'application/json');
-            res.end(
-              JSON.stringify({
-                text: 'Habari! Ninaweza kukusaidia kuandika jumbe, kutafsiri lugha, kueleza kuhusu bidhaa, au kutoa maelezo ya Zenia Superapp.',
-              })
-            );
+            const parsed = JSON.parse(body || '{}');
+            const result = await handleAiChatRequest(parsed);
+            res.statusCode = result.status;
+            res.end(JSON.stringify(result.payload));
+          } catch {
+            res.statusCode = 400;
+            res.end(JSON.stringify({ error: 'Invalid JSON payload' }));
           }
         });
       });

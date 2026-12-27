@@ -77,9 +77,7 @@ export const ContactInfoModal: React.FC<ContactInfoModalProps> = ({
   onCreateCustomList,
   onShowToast,
 }) => {
-  if (!isOpen) return null;
-
-  // Sub-modals inside Contact Info
+  // Sub-modals inside Contact Info (MUST run unconditionally before any early return)
   const [showAvatarViewer, setShowAvatarViewer] = useState(false);
   const [showEncryptionModal, setShowEncryptionModal] = useState(false);
   const [showMuteModal, setShowMuteModal] = useState(false);
@@ -95,6 +93,7 @@ export const ContactInfoModal: React.FC<ContactInfoModalProps> = ({
   const [showAddToListModal, setShowAddToListModal] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
+  const [confirmUnfriend, setConfirmUnfriend] = useState(false);
 
   // Settings state toggles
   const [customNotifications, setCustomNotifications] = useState(false);
@@ -103,6 +102,8 @@ export const ContactInfoModal: React.FC<ContactInfoModalProps> = ({
   // Media, Links, Docs tab state
   const [mediaTab, setMediaTab] = useState<'media' | 'docs' | 'links'>('media');
   const [selectedPreviewImage, setSelectedPreviewImage] = useState<string | null>(null);
+
+  if (!isOpen) return null;
 
   // Participant Resolution
   const isGroup = conversation.isGroup;
@@ -296,18 +297,38 @@ export const ContactInfoModal: React.FC<ContactInfoModalProps> = ({
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                           <span>Marafiki (Friends)</span>
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (otherId && window.confirm(`Una uhakika unataka kusitisha urafiki na ${displayName}?`)) {
-                              friendshipService.unfriend(currentUser.id, otherId);
-                              onShowToast(`Umesitisha urafiki na ${displayName}.`);
-                            }
-                          }}
-                          className="text-[11px] text-slate-400 hover:text-amber-400 underline"
-                        >
-                          Ondoa
-                        </button>
+                        {confirmUnfriend ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (otherId) {
+                                  friendshipService.unfriend(currentUser.id, otherId);
+                                  onShowToast(`Umesitisha urafiki na ${displayName}.`);
+                                }
+                                setConfirmUnfriend(false);
+                              }}
+                              className="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/40 text-[11px] font-bold"
+                            >
+                              Thibitisha
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmUnfriend(false)}
+                              className="text-[11px] text-slate-400 hover:text-white"
+                            >
+                              Ghairi
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmUnfriend(true)}
+                            className="text-[11px] text-slate-400 hover:text-amber-400 underline"
+                          >
+                            Ondoa
+                          </button>
+                        )}
                       </div>
                     );
                   }

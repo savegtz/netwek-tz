@@ -1,37 +1,59 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
 
 @layer utilities {
-  /* Hide scrollbar for Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  /* Hide scrollbar for IE, Edge and Firefox */
   .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
 :root {
   color-scheme: dark;
+  --zenia-bg: #080B12;
+  --zenia-surface: #0F1420;
+  --zenia-surface-2: #151B2B;
+  --zenia-border: rgba(255, 255, 255, 0.07);
+  --zenia-text: #F1F5F9;
+  --zenia-muted: #94A3B8;
 }
 
-html, body {
-  background-color: #06080F;
-  color: #f1f5f9;
+html.light {
+  color-scheme: light;
+  --zenia-bg: #F8FAFC;
+  --zenia-surface: #FFFFFF;
+  --zenia-surface-2: #F1F5F9;
+  --zenia-border: rgba(15, 23, 42, 0.09);
+  --zenia-text: #0F172A;
+  --zenia-muted: #475569;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--zenia-bg);
+  color: var(--zenia-text);
+  font-family: var(--font-sans);
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  padding-top: env(safe-area-inset-top, 0px);
-  transition: background-color 0.25s ease, color 0.25s ease;
-  width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
+  overflow: hidden;
   touch-action: manipulation;
 }
 
-/* Mobile Safe Area helper utilities */
+/* Safe-area helpers applied strictly to edge chrome (never doubled on html+body) */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
 }
@@ -39,115 +61,83 @@ html, body {
   padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
 }
 
-/* ============================================================ */
-/* LIGHT MODE (LIHT MOOD / HALI YA MCHANGA & MWANGAZA) */
-/* ============================================================ */
-html.light, body.light {
-  color-scheme: light;
-  background-color: #F8FAFC !important;
-  color: #0F172A !important;
+/* Subtle custom scrollbars for desktop */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.22);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.36);
+  }
 }
 
-/* Containers & Surface Cards */
+/* Scoped Light Mode surface adjustments (never override primary CTA text contrast) */
 html.light .bg-\[\#06080F\],
+html.light .bg-\[\#070A12\],
 html.light .bg-\[\#070A14\],
-html.light .bg-\[\#0A0D18\],
+html.light .bg-\[\#080B12\],
 html.light .bg-\[\#080B14\],
-html.light .bg-\[\#090D18\],
-html.light .bg-\[\#0A0E1A\],
-html.light .bg-\[\#0E1528\],
-html.light .bg-\[\#0B1020\],
+html.light .bg-\[\#080B16\],
+html.light .bg-\[\#0A0D18\],
+html.light .bg-\[\#0F1420\],
 html.light .bg-slate-950 {
-  background-color: #FFFFFF !important;
-  color: #0F172A;
+  background-color: #FFFFFF;
 }
 
-html.light .bg-\[\#12182C\],
-html.light .bg-\[\#12192F\],
-html.light .bg-\[\#141A30\],
-html.light .bg-\[\#182038\],
-html.light .bg-\[\#141B30\],
+html.light .bg-\[\#0E1324\],
+html.light .bg-\[\#121626\],
 html.light .bg-\[\#121727\],
-html.light .bg-\[\#181F34\],
-html.light .bg-\[\#13192B\],
-html.light .bg-\[\#141A2E\],
-html.light .bg-\[\#0C1122\],
+html.light .bg-\[\#151B2B\],
+html.light .bg-\[\#161B2E\],
 html.light .bg-slate-900 {
-  background-color: #F1F5F9 !important;
+  background-color: #F1F5F9;
+}
+
+html.light .border-white\/5,
+html.light .border-white\/\[0\.06\],
+html.light .border-white\/\[0\.07\],
+html.light .border-white\/\[0\.08\],
+html.light .border-white\/10 {
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+html.light .divide-white\/\[0\.04\] > :not(:last-child),
+html.light .divide-white\/\[0\.06\] > :not(:last-child) {
+  border-color: rgba(15, 23, 42, 0.07);
+}
+
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1E293B;
+}
+
+html.light .text-slate-300 {
+  color: #334155;
+}
+
+html.light .text-slate-400 {
+  color: #64748B;
+}
+
+html.light .text-white:not(.bg-cyan-500):not(.bg-rose-500):not(.bg-rose-600):not(.bg-emerald-500):not(.bg-blue-600) {
   color: #0F172A;
 }
 
-/* Header & Bottom nav in Light mode */
-html.light header {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-bottom-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-html.light nav,
-html.light .fixed.bottom-0 {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-top-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Borders in Light mode */
-html.light .border-white\/5,
-html.light .border-white\/10,
-html.light .border-white\/15,
-html.light .border-white\/20,
-html.light .border-white\/\[0\.08\] {
-  border-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Translucent surfaces in Light mode */
-html.light .bg-white\/5 {
-  background-color: rgba(0, 0, 0, 0.04) !important;
-}
-html.light .bg-white\/10 {
-  background-color: rgba(0, 0, 0, 0.08) !important;
-}
-html.light .bg-white\/15 {
-  background-color: rgba(0, 0, 0, 0.12) !important;
-}
-html.light .hover\:bg-white\/10:hover {
-  background-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Typography in Light mode */
-html.light .text-white {
-  color: #0F172A !important;
-}
-html.light .text-slate-200,
-html.light .text-slate-300 {
-  color: #334155 !important;
-}
-html.light .text-slate-400 {
-  color: #64748B !important;
-}
-
-/* Vibrant brand & accent tones tuned for light background readability */
-html.light .text-cyan-400,
-html.light .text-cyan-300 {
-  color: #0284C7 !important;
-}
-html.light .text-amber-400,
-html.light .text-amber-300 {
-  color: #D97706 !important;
-}
-html.light .text-emerald-400,
-html.light .text-emerald-300 {
-  color: #059669 !important;
-}
-html.light .text-purple-400,
-html.light .text-purple-300 {
-  color: #7C3AED !important;
-}
-html.light .text-teal-400,
-html.light .text-teal-300 {
-  color: #0D9488 !important;
-}
-html.light .text-rose-400,
-html.light .text-rose-300 {
-  color: #E11D48 !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @keyframes floatUp {

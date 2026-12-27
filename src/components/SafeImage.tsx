@@ -6,6 +6,21 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   fallbackGradient?: string;
 }
 
+function isSafeImageUrl(url?: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  if (trimmed.startsWith('blob:')) return true;
+  if (trimmed.startsWith('data:image/')) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export const SafeImage: React.FC<SafeImageProps> = ({
   src,
   alt = '',
@@ -20,7 +35,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     setError(false);
   }, [src]);
 
-  if (error || !src) {
+  if (error || !src || !isSafeImageUrl(src)) {
     const trimmed = (fallbackText || '').trim();
     const initials = trimmed
       ? trimmed

@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, collection, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, collection, onSnapshot, query, limit } from 'firebase/firestore';
 import { auth, db } from './services/firebase/config';
 import { UserProfile, Conversation, StatusType, StatusItem, NotificationItem, isUserAdmin, ChatMessage } from './types';
 import { INITIAL_USER, INITIAL_CONVERSATIONS, INITIAL_NOTIFICATIONS } from './services/seed/initialData';
@@ -286,7 +286,7 @@ export default function App() {
   // Real-time Firestore sync for status updates (persisted across accounts/devices)
   useEffect(() => {
     try {
-      const statusesRef = collection(db, 'statuses');
+      const statusesRef = query(collection(db, 'statuses'), limit(100));
       const unsub = onSnapshot(
         statusesRef,
         (snapshot) => {
@@ -313,7 +313,6 @@ export default function App() {
       return () => unsub();
     } catch (_) {}
   }, []);
-  const [isFrameMode, setIsFrameMode] = useState<boolean>(false); // Full-width responsive web view by default
   const [isAppLocked, setIsAppLocked] = useState<boolean>(false);
   const [authPromptReason, setAuthPromptReason] = useState<string | null>(null);
   const [authInitialMode, setAuthInitialMode] = useState<'signin' | 'signup'>('signup');
@@ -634,7 +633,7 @@ export default function App() {
     if (!targetId || targetId === 'guest') return;
 
     try {
-      const notifsCol = collection(db, 'notifications');
+      const notifsCol = query(collection(db, 'notifications'), limit(100));
       const unsub = onSnapshot(
         notifsCol,
         (snapshot) => {
@@ -1037,12 +1036,13 @@ export default function App() {
         />
 
         {appToast && (
-          <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] sm:w-auto px-4 py-2.5 rounded-2xl bg-[#0F172A]/95 text-white border border-cyan-400/40 shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-3">
-            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
-            <span className="text-xs sm:text-sm font-semibold text-slate-100 flex-1">{appToast}</span>
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] sm:w-auto px-4 py-2.5 rounded-xl bg-[#0F1420] text-white border border-white/10 shadow-2xl flex items-center gap-3">
+            <span className="text-xs sm:text-sm font-medium text-slate-100 flex-1">{appToast}</span>
             <button
+              type="button"
               onClick={() => setAppToast(null)}
-              className="text-slate-400 hover:text-white p-1 text-sm font-bold ml-1"
+              className="text-slate-400 hover:text-white p-1 text-xs font-semibold"
+              aria-label="Funga ujumbe"
             >
               ✕
             </button>
@@ -1053,9 +1053,9 @@ export default function App() {
   }
 
   return (
-    <div className="h-[100dvh] w-full bg-[#06080F] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-white overflow-hidden">
+    <div className="h-full w-full bg-[#080B12] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-slate-950 overflow-hidden">
       {/* Top Application Header (Hidden inside active chat room on mobile, always visible on desktop) */}
-      <div className={activeConversation && !isFrameMode ? 'hidden md:block' : 'block'}>
+      <div className={activeConversation ? 'hidden md:block shrink-0' : 'block shrink-0'}>
         <Header
           currentUser={currentUser}
           activeTab={activeTab}
@@ -1067,14 +1067,8 @@ export default function App() {
           onOpenAI={() => setIsAIOpen(true)}
           onOpenAuth={() => setIsAuthOpen(true)}
           onOpenAdmin={handleOpenAdmin}
-          isFrameMode={isFrameMode}
-          onToggleFrameMode={() => setIsFrameMode(!isFrameMode)}
           unreadNotificationsCount={notifications.filter((n) => !n.read).length}
-          onSwitchUser={(u) => setCurrentUser(u)}
           onOpenOnboarding={() => setShowOnboarding(true)}
-          onTriggerSimulatedIncomingCall={() => {
-            webrtcService.triggerSimulatedIncomingCall(activeUser.id, 'Fresh kk', 'video');
-          }}
         />
       </div>
 
@@ -1082,28 +1076,18 @@ export default function App() {
       <BroadcastBanner onNavigate={(tab) => setActiveTab(tab)} />
 
       {/* Main View Area */}
-      <main className="flex-1 flex items-stretch justify-center overflow-hidden p-0">
-        <div
-          className={`w-full h-full flex flex-col overflow-hidden transition-all duration-300 ${
-            isFrameMode
-              ? 'md:max-w-[430px] md:my-auto md:h-[880px] md:rounded-[36px] md:border md:border-white/10 md:shadow-2xl md:bg-[#0A0D18]'
-              : 'w-full h-full bg-[#070A12]'
-          }`}
-        >
+      <main className="flex-1 min-h-0 flex items-stretch justify-center overflow-hidden">
+        <div className="w-full h-full flex flex-col overflow-hidden bg-[#080B12]">
           {/* Active View Container */}
           <div className="relative flex-1 flex flex-col min-h-0 h-full overflow-hidden">
-            {/* View: Chats (Responsive dual-pane on Web View, single-pane on mobile) */}
+            {/* View: Chats (Responsive dual-pane on desktop, single-pane on mobile) */}
             {activeTab === 'chats' && (
               <div className="w-full h-full flex flex-1 min-h-0 overflow-hidden">
                   {/* Left Pane: Chat List */}
                   <div
                     className={`${
-                      activeConversation && !isFrameMode ? 'hidden md:flex' : 'flex'
-                    } ${
-                      isFrameMode
-                        ? 'w-full'
-                        : 'w-full md:w-80 lg:w-[380px] shrink-0 md:border-r md:border-white/[0.08]'
-                    } flex-col h-full min-h-0 bg-[#070A12] overflow-hidden`}
+                      activeConversation ? 'hidden md:flex' : 'flex'
+                    } w-full md:w-80 lg:w-[360px] shrink-0 md:border-r md:border-white/[0.07] flex-col h-full min-h-0 bg-[#080B12] overflow-hidden`}
                   >
                     <ChatList
                       currentUser={currentUser}
@@ -1158,14 +1142,11 @@ export default function App() {
                   </div>
 
                   {/* Right Pane: Active Conversation or Desktop Empty State */}
-                  {(!isFrameMode || activeConversation) && (
-                    <div
-                      className={`${
-                        !activeConversation && !isFrameMode ? 'hidden md:flex' : 'flex'
-                      } ${
-                        isFrameMode ? 'w-full' : 'flex-1'
-                      } flex-col h-full bg-[#080B16] overflow-hidden`}
-                    >
+                  <div
+                    className={`${
+                      !activeConversation ? 'hidden md:flex' : 'flex'
+                    } flex-1 flex-col h-full min-h-0 bg-[#0B0F19] overflow-hidden`}
+                  >
                       {activeConversation ? (
                         activeConversation.isGroup ? (
                           <GroupChatRoom
@@ -1213,52 +1194,44 @@ export default function App() {
                           />
                         )
                       ) : (
-                      /* Desktop Web Chat Welcome Placeholder */
-                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-b from-[#080B16] via-[#090D1A] to-[#070A12]">
-                        <div className="relative mb-6">
-                          <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-cyan-500/20 via-indigo-500/20 to-purple-500/20 border border-cyan-500/30 flex items-center justify-center shadow-2xl shadow-cyan-500/10">
-                            <MessageSquare className="w-10 h-10 text-cyan-400" />
-                          </div>
-                          <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center text-xs">
-                            ✓
-                          </span>
+                      /* Desktop Chat Empty State */
+                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-[#0B0F19]">
+                        <div className="w-16 h-16 rounded-2xl bg-[#0F1420] border border-white/[0.08] flex items-center justify-center mb-5">
+                          <MessageSquare className="w-7 h-7 text-cyan-400" />
                         </div>
-                        <h3 className="text-xl font-black text-white tracking-tight mb-2">
-                          Zenia Web Messenger
+                        <h3 className="text-lg font-bold text-white tracking-tight mb-1.5">
+                          Mazungumzo ya Zenia
                         </h3>
-                        <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed mb-6">
-                          Chagua mazungumzo upande wa kushoto au anzisha mazungumzo mapya na marafiki, vikundi, au wauzaji wa sokoni.
+                        <p className="text-sm text-slate-400 max-w-sm leading-relaxed mb-6">
+                          Chagua mazungumzo upande wa kushoto au anza ujumbe mpya na rafiki, kikundi, au muuzaji.
                         </p>
-                        <div className="flex flex-wrap items-center justify-center gap-3">
+                        <div className="flex items-center justify-center gap-3">
                           <button
+                            type="button"
                             onClick={() => {
                               if (!currentUser) {
                                 requireAuthToChat('Ili kuanzisha mazungumzo mapya, tafadhali jisajili au ingia kwanza.');
                                 return;
                               }
-                              setIsCreateMenuOpen(true);
+                              setIsNewChatModalOpen(true);
                             }}
-                            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+                            className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-colors flex items-center gap-2 whitespace-nowrap"
                           >
-                            <Plus className="w-4 h-4 stroke-[3]" />
-                            <span>Ujumbe Mpya (New Chat)</span>
+                            <Plus className="w-4 h-4 stroke-[2.5]" />
+                            <span>Ujumbe Mpya</span>
                           </button>
                           <button
+                            type="button"
                             onClick={() => setIsAIOpen(true)}
-                            className="px-4 py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-200 font-semibold text-xs transition-all flex items-center gap-2"
+                            className="px-4 py-2.5 rounded-xl bg-[#151B2B] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 font-medium text-sm transition-colors flex items-center gap-2 whitespace-nowrap"
                           >
-                            <Sparkles className="w-4 h-4 text-purple-400" />
-                            <span>Zenia AI Assistant</span>
+                            <Sparkles className="w-4 h-4 text-cyan-400" />
+                            <span>Uliza AI</span>
                           </button>
-                        </div>
-                        <div className="mt-12 flex items-center gap-2 text-xs text-slate-500">
-                          <Lock className="w-3.5 h-3.5 text-cyan-400/80" />
-                          <span>Mazungumzo yamelindwa na usalama wa mwisho hadi mwisho (End-to-end Encrypted)</span>
                         </div>
                       </div>
                     )}
                   </div>
-                )}
               </div>
             )}
 
@@ -1333,7 +1306,7 @@ export default function App() {
                     return;
                   }
                   if (!friendshipService.areFriends(activeUser.id, u.id)) {
-                    alert(`Huwezi kumpigia simu ${u.displayName}. Mnapaswa kuwa marafiki kwanza! Tuma ombi la urafiki.`);
+                    setAppToast(`Huwezi kumpigia simu ${u.displayName}. Mnapaswa kuwa marafiki kwanza! Tuma ombi la urafiki.`);
                     return;
                   }
                   handleStartCallFromConversation(type, {
@@ -1381,9 +1354,9 @@ export default function App() {
             )}
           </div>
 
-          {/* Bottom Navigation (Hidden on desktop in full web view, shown on mobile or phone canvas) */}
-          {(!activeConversation || isFrameMode) && (
-            <div className={!isFrameMode ? 'md:hidden' : 'block'}>
+          {/* Bottom Navigation (Mobile only) */}
+          {!activeConversation && (
+            <div className="md:hidden shrink-0">
               <BottomNav
                 activeTab={activeTab}
                 onSelectTab={(tab) => {
@@ -1683,12 +1656,13 @@ export default function App() {
 
       {/* Sleek App Toast Notification */}
       {appToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] sm:w-auto px-4 py-2.5 rounded-2xl bg-[#0F172A]/95 text-white border border-cyan-400/40 shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-3">
-          <div className="w-2 h-2 rounded-full bg-cyan-400 animate-ping shrink-0" />
-          <span className="text-xs sm:text-sm font-semibold text-slate-100 flex-1">{appToast}</span>
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] sm:w-auto px-4 py-2.5 rounded-xl bg-[#0F1420] text-white border border-white/10 shadow-2xl flex items-center gap-3">
+          <span className="text-xs sm:text-sm font-medium text-slate-100 flex-1">{appToast}</span>
           <button
+            type="button"
             onClick={() => setAppToast(null)}
-            className="text-slate-400 hover:text-white p-1 text-sm font-bold ml-1"
+            className="text-slate-400 hover:text-white p-1 text-xs font-semibold"
+            aria-label="Funga ujumbe"
           >
             ✕
           </button>

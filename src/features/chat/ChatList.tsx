@@ -32,13 +32,6 @@ import {
   PhoneMissed,
 } from 'lucide-react';
 import { callHistoryService, CallRecord } from '../../services/calls/callHistoryService';
-import {
-  collection,
-  onSnapshot,
-  query,
-} from 'firebase/firestore';
-import { db, auth } from '../../services/firebase/config';
-import { handleFirestoreError, OperationType } from '../../services/firebase/firestoreError';
 import { Conversation, UserProfile, StatusItem } from '../../types';
 import { INITIAL_CONVERSATIONS } from '../../services/seed/initialData';
 import { SafeImage } from '../../components/SafeImage';
@@ -499,46 +492,8 @@ export const ChatList: React.FC<ChatListProps> = ({
     }
   };
 
-  // Sync with Firestore if logged in
-  useEffect(() => {
-    if (!auth.currentUser) return;
-    const path = 'conversations';
-    try {
-      const q = query(collection(db, path));
-      const unsubscribe = onSnapshot(
-        q,
-        (snapshot) => {
-          if (!snapshot.empty) {
-            const fetched = snapshot.docs
-              .map((d) => {
-                const data = d.data() as any;
-                let parts: string[] = Array.isArray(data.participants) ? data.participants : [];
-                if (parts.length === 0 && d.id.startsWith('conv_')) {
-                  const derived = d.id.replace('conv_', '').split('_').filter(Boolean);
-                  if (derived.length >= 2) {
-                    parts = derived;
-                  }
-                }
-                return {
-                  id: d.id,
-                  ...data,
-                  participants: parts,
-                  participantDetails: data.participantDetails || {},
-                };
-              })
-              .filter((c) => Array.isArray(c.participants) && c.participants.length > 0) as Conversation[];
-            setConversations(fetched);
-          }
-        },
-        (error) => {
-          handleFirestoreError(error, OperationType.LIST, path);
-        }
-      );
-      return () => unsubscribe();
-    } catch (err) {
-      console.warn('Conversations listener notice:', err);
-    }
-  }, []);
+  // Note: Live Firestore conversation syncing is centrally managed in App.tsx via ChatSyncService.subscribeUserConversations
+  // to guarantee single source of truth, user-scoping, and deduplication.
 
   // Update specific conversation
   const updateConversationState = (updated: Conversation) => {
@@ -921,17 +876,19 @@ export const ChatList: React.FC<ChatListProps> = ({
     : [];
 
   return (
-    <div className="w-full h-full min-h-0 flex flex-col bg-[#070A12] text-white flex-1 relative select-none overflow-hidden">
+    <div className="w-full h-full min-h-0 flex flex-col bg-[#080B12] text-white flex-1 relative select-none overflow-hidden">
       {/* Toast Notification Banner */}
       {toastMessage && (
-        <div className="absolute top-2 left-4 right-4 z-40 bg-gradient-to-r from-cyan-900/90 to-[#121626]/95 border border-cyan-500/40 text-cyan-200 text-xs px-3.5 py-2 rounded-2xl shadow-xl backdrop-blur-md flex items-center justify-between animate-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center gap-2">
+        <div className="absolute top-2.5 left-4 right-4 z-40 bg-[#0F1420] border border-white/10 text-slate-100 text-xs px-3.5 py-2.5 rounded-xl shadow-xl flex items-center justify-between">
+          <div className="flex items-center gap-2 min-w-0">
             <Check className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>{toastMessage}</span>
+            <span className="truncate">{toastMessage}</span>
           </div>
           <button
+            type="button"
             onClick={() => setToastMessage(null)}
-            className="text-cyan-400/70 hover:text-cyan-200 text-xs ml-2 font-bold"
+            className="text-slate-400 hover:text-white text-xs ml-2 font-semibold"
+            aria-label="Funga ujumbe"
           >
             ✕
           </button>
@@ -1039,8 +996,8 @@ export const ChatList: React.FC<ChatListProps> = ({
           </div>
         </div>
       ) : (
-        <div className="px-3.5 pt-2 pb-1.5 flex items-center gap-2">
-          {/* Wide & clean search bar */}
+        <div className="px-4 pt-3 pb-2 flex items-center gap-2">
+          {/* Search bar */}
           <div className="relative flex-1 flex items-center">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
             <input
@@ -1048,10 +1005,11 @@ export const ChatList: React.FC<ChatListProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tafuta mazungumzo au watu..."
-              className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-cyan-400/60 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-400 focus:outline-none transition-all"
+              className="w-full bg-[#0F1420] border border-white/[0.07] focus:border-cyan-500/60 rounded-xl pl-9 pr-8 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none transition-colors"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-white"
                 title="Futa utafutaji"
@@ -1061,102 +1019,102 @@ export const ChatList: React.FC<ChatListProps> = ({
             )}
           </div>
 
-          {/* Consolidated Chat Management Menu Button */}
+          {/* Chat Management Menu Button */}
           <div className="relative shrink-0" ref={listMenuRef}>
             <button
+              type="button"
               onClick={() => setIsListMenuOpen(!isListMenuOpen)}
-              className={`p-2 rounded-xl border transition-all active:scale-95 ${
+              className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border transition-colors ${
                 isListMenuOpen
-                  ? 'bg-white/10 border-white/20 text-white'
-                  : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08] text-slate-400 hover:text-white'
+                  ? 'bg-[#151B2B] border-white/15 text-white'
+                  : 'bg-[#0F1420] border-white/[0.07] hover:bg-[#151B2B] text-slate-300 hover:text-white'
               }`}
-              title="Chaguzi za mazungumzo"
-              aria-label="Chat options"
+              title="Chaguzi"
+              aria-label="Chaguzi za mazungumzo"
             >
               <MoreVertical className="w-4 h-4" />
             </button>
 
-            {/* Dropdown Menu */}
             {isListMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-56 bg-[#0E1324] border border-white/10 rounded-2xl p-1.5 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-xl">
-                {/* 1. New group */}
+              <div className="absolute right-0 top-full mt-2 w-56 bg-[#0F1420] border border-white/[0.08] rounded-2xl p-1.5 shadow-2xl z-50">
                 <button
+                  type="button"
                   onClick={() => {
                     setIsListMenuOpen(false);
                     if (!currentUser) {
                       onOpenAuth?.('signup');
-                      showToast('Ili kutengeneza kikundi, tafadhali jisajili au ingia kwanza!');
+                      showToast('Ili kutengeneza kikundi, tafadhali jisajili au ingia kwanza.');
                       return;
                     }
                     setIsCreateGroupOpen(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-white/5 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-white hover:bg-white/[0.05] transition-colors text-left"
                 >
-                  <Users className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                  <span>New group</span>
+                  <Users className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>Kikundi kipya</span>
                 </button>
 
-                {/* 2. Starred messages */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsListMenuOpen(false);
                     setIsStarredMessagesOpen(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-white/5 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-white hover:bg-white/[0.05] transition-colors text-left"
                 >
-                  <Star className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span>Starred messages</span>
+                  <Star className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>Ujumbe wenye nyota</span>
                 </button>
 
-                {/* 3. Select chats */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsListMenuOpen(false);
                     setIsSelectionMode(true);
                     setSelectedConversationIds(new Set());
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-white/5 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-white hover:bg-white/[0.05] transition-colors text-left"
                 >
-                  <CheckSquare className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Select chats</span>
+                  <CheckSquare className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>Chagua mazungumzo</span>
                 </button>
 
-                {/* 4. Mark all as read */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsListMenuOpen(false);
                     handleMarkAllAsRead();
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-white/5 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-white hover:bg-white/[0.05] transition-colors text-left"
                 >
-                  <CheckCheck className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                  <span>Mark all as read</span>
+                  <CheckCheck className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>Weka zote zimesomwa</span>
                 </button>
 
-                {/* 5. App lock */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsListMenuOpen(false);
                     setIsAppLockOpen(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:text-white hover:bg-white/5 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-white hover:bg-white/[0.05] transition-colors text-left"
                 >
-                  <Lock className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                  <span>App lock</span>
+                  <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>Funga app (PIN)</span>
                 </button>
 
-                <div className="my-1 border-t border-white/5" />
+                <div className="my-1 border-t border-white/[0.06]" />
 
-                {/* 6. Log out */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsListMenuOpen(false);
                     setShowLogoutConfirm(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors text-left"
                 >
-                  <LogOut className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                  <span>Log out</span>
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Ondoka</span>
                 </button>
               </div>
             )}
@@ -1164,8 +1122,8 @@ export const ChatList: React.FC<ChatListProps> = ({
         </div>
       )}
 
-      {/* Filter Tabs - Clean segmented design */}
-      <div className="px-3.5 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      {/* Filter Tabs — Clean segmented underline strip */}
+      <div className="px-4 flex items-center gap-4 overflow-x-auto no-scrollbar border-b border-white/[0.07]">
         {[
           { id: 'all', label: 'Zote' },
           { id: 'unread', label: 'Hazijasomwa' },
@@ -1183,28 +1141,32 @@ export const ChatList: React.FC<ChatListProps> = ({
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => {
                 setActiveListFilter(null);
                 setActiveFilter(tab.id as any);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 active:scale-95 ${
+              className={`relative py-2.5 text-xs font-medium transition-colors shrink-0 whitespace-nowrap ${
                 isActive
-                  ? 'bg-cyan-500/20 text-cyan-300 font-semibold border border-cyan-400/30 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                  ? 'text-white font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               {tab.label}
+              {isActive && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] bg-cyan-400 rounded-t-full" />
+              )}
             </button>
           );
         })}
 
-        {/* If a custom list filter is active, show clear badge */}
         {activeListFilter && (
-          <div className="flex items-center gap-1 rounded-xl text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-500/30 px-2.5 py-1 shrink-0">
+          <div className="flex items-center gap-1 text-xs font-medium text-cyan-300 shrink-0 py-2">
             <span>#{activeListFilter}</span>
             <button
+              type="button"
               onClick={() => setActiveListFilter(null)}
-              className="p-0.5 rounded-full hover:bg-white/10 text-purple-300"
+              className="p-0.5 rounded-full hover:bg-white/10"
               title="Ondoa chujio"
             >
               <X className="w-3 h-3" />
@@ -1213,27 +1175,26 @@ export const ChatList: React.FC<ChatListProps> = ({
         )}
       </div>
 
-      {/* Archived Banner (Quick access if not in archived tab) */}
+      {/* Archived Banner */}
       {archivedCount > 0 && activeFilter !== 'archived' && !activeListFilter && (
-        <div className="px-4 pb-2">
-          <button
-            onClick={() => setActiveFilter('archived')}
-            className="w-full flex items-center justify-between p-2.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 text-xs text-slate-300 transition-colors"
-          >
-            <div className="flex items-center gap-2.5">
-              <Archive className="w-4 h-4 text-cyan-400" />
-              <span className="font-semibold text-slate-200">Archived Chats</span>
-            </div>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono font-bold">
-              {archivedCount}
-            </span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveFilter('archived')}
+          className="w-full px-4 py-2.5 flex items-center justify-between border-b border-white/[0.06] hover:bg-white/[0.03] text-xs transition-colors"
+        >
+          <span className="flex items-center gap-2.5 font-medium text-slate-300">
+            <Archive className="w-4 h-4 text-slate-400" />
+            <span>Kumbukumbu</span>
+          </span>
+          <span className="text-xs text-cyan-400 font-mono tabular-nums font-semibold">
+            {archivedCount}
+          </span>
+        </button>
       )}
 
-      {/* Conversation List with Smooth Touch Scroll */}
+      {/* Conversation List with Smooth Touch Scroll (no dead bottom gap) */}
       <div
-        className="flex-1 min-h-0 overflow-y-auto px-2 divide-y divide-white/[0.04] pb-36 md:pb-12 overscroll-contain"
+        className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/[0.05] pb-4 overscroll-contain"
         style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
       >
         {/* If searching, render Global Directory People results first! */}
@@ -1315,41 +1276,25 @@ export const ChatList: React.FC<ChatListProps> = ({
         )}
 
         {activeFilter === 'calls' ? (
-          /* Dedicated Call History (Simu) Section */
-          <div className="p-3.5 space-y-3 animate-in fade-in duration-200">
-            {/* Top Call Action Bar */}
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-cyan-950/40 via-blue-950/30 to-indigo-950/40 border border-cyan-500/20">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-400">
-                  <PhoneCall className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-white">Simu za Moja kwa Moja</h4>
-                  <p className="text-[10px] text-cyan-300 font-mono">WebRTC P2P • End-to-End Encrypted</p>
-                </div>
+          /* Call History (Simu) Section */
+          <div className="p-4 space-y-3">
+            <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+              <div>
+                <h4 className="text-sm font-semibold text-white">Rekodi za Simu</h4>
+                <p className="text-xs text-slate-400">Simu za sauti na video</p>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                {onSimulateIncomingCall && (
-                  <button
-                    onClick={onSimulateIncomingCall}
-                    className="px-2.5 py-1 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-300 text-[10px] font-bold transition-all active:scale-95"
-                    title="Pima simu inayoingia"
-                  >
-                    Pima Simu
-                  </button>
-                )}
-
-                {callLogs.length > 0 && (
-                  <button
-                    onClick={() => callHistoryService.clearCallHistory(effectiveUser.id)}
-                    className="p-1.5 rounded-xl hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition-colors"
-                    title="Futa rekodi zote za simu"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
+              {callLogs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => callHistoryService.clearCallHistory(effectiveUser.id)}
+                  className="p-2 rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 transition-colors"
+                  title="Futa rekodi zote za simu"
+                  aria-label="Futa rekodi zote za simu"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             {/* List of Call Records */}
@@ -2011,17 +1956,15 @@ export const ChatList: React.FC<ChatListProps> = ({
                                 onOpenAuth?.('signup', 'Ili kupiga simu ya video ya WebRTC, tafadhali jisajili au ingia kwanza.');
                                 return;
                               }
-                              const otherId = conv.participants.find((p) => p !== currentUser.id);
+                              const otherId = conv.participants.find((p) => !matchesUser(currentUser.id, p));
                               if (!conv.isGroup && otherId && !friendshipService.areFriends(currentUser.id, otherId)) {
-                                if (window.confirm(`Huwezi kumpigia simu ${title} kabla hajawa rafiki yako! Je, ungependa kumtumia ombi la urafiki sasa hivi?`)) {
-                                  friendshipService.sendFriendRequest(currentUser, {
-                                    id: otherId,
-                                    displayName: title,
-                                    photoURL: avatar,
-                                    username: otherId.replace('user_', ''),
-                                  });
-                                  alert(`Ombi la urafiki limetumwa kwa ${title}!`);
-                                }
+                                friendshipService.sendFriendRequest(currentUser, {
+                                  id: otherId,
+                                  displayName: title,
+                                  photoURL: avatar,
+                                  username: otherId.replace('user_', ''),
+                                });
+                                showToast(`Mnapaswa kuwa marafiki kwanza — ombi la urafiki limetumwa kwa ${title}!`);
                                 return;
                               }
                               onStartCall?.('video', conv);
@@ -2041,17 +1984,15 @@ export const ChatList: React.FC<ChatListProps> = ({
                                 onOpenAuth?.('signup', 'Ili kupiga simu ya sauti ya WebRTC, tafadhali jisajili au ingia kwanza.');
                                 return;
                               }
-                              const otherId = conv.participants.find((p) => p !== currentUser.id);
+                              const otherId = conv.participants.find((p) => !matchesUser(currentUser.id, p));
                               if (!conv.isGroup && otherId && !friendshipService.areFriends(currentUser.id, otherId)) {
-                                if (window.confirm(`Huwezi kumpigia simu ${title} kabla hajawa rafiki yako! Je, ungependa kumtumia ombi la urafiki sasa hivi?`)) {
-                                  friendshipService.sendFriendRequest(currentUser, {
-                                    id: otherId,
-                                    displayName: title,
-                                    photoURL: avatar,
-                                    username: otherId.replace('user_', ''),
-                                  });
-                                  alert(`Ombi la urafiki limetumwa kwa ${title}!`);
-                                }
+                                friendshipService.sendFriendRequest(currentUser, {
+                                  id: otherId,
+                                  displayName: title,
+                                  photoURL: avatar,
+                                  username: otherId.replace('user_', ''),
+                                });
+                                showToast(`Mnapaswa kuwa marafiki kwanza — ombi la urafiki limetumwa kwa ${title}!`);
                                 return;
                               }
                               onStartCall?.('voice', conv);
