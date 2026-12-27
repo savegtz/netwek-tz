@@ -413,7 +413,59 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
 
   return (
     <div className="py-2.5 px-4 border-b border-white/[0.07] select-none bg-[#080B12]">
-      {/* Stories Carousel with smooth touch scrolling */}
+      {groupedAuthors.length === 0 ? (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={
+              myStories.length > 0
+                ? () => setViewerState({ isOpen: true, initialIndex: myFirstIndex >= 0 ? myFirstIndex : 0 })
+                : onOpenCreateStatus
+            }
+            className="flex items-center gap-3 min-w-0 flex-1 text-left group active:scale-[0.99] transition-transform"
+          >
+            <div className="relative shrink-0">
+              <SafeImage
+                src={currentUser?.photoURL || undefined}
+                fallbackText={
+                  currentUser && currentUser.id !== 'guest' && currentUser.id !== 'guest_user'
+                    ? currentUser.displayName || 'H'
+                    : 'H'
+                }
+                fallbackGradient="from-cyan-700 to-blue-800"
+                alt={currentUser?.displayName || 'Hali Yangu'}
+                className={`w-11 h-11 rounded-full object-cover ${
+                  myStories.length > 0
+                    ? 'ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#080B12]'
+                    : 'ring-1 ring-white/15'
+                }`}
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center ring-2 ring-[#080B12]">
+                <Plus className="w-3 h-3 stroke-[3]" />
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors truncate">
+                Hali Yangu
+              </p>
+              <p className="text-xs text-slate-400 truncate">
+                {myStories.length > 0
+                  ? `Hali ${myStories.length} zipo hewani · Gusa kutazama`
+                  : 'Gusa kuweka picha au ujumbe wa saa 24'}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCreateStatus}
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-[#0F1420] hover:bg-[#151B2B] border border-white/[0.08] text-xs font-medium text-cyan-300 transition-colors whitespace-nowrap"
+          >
+            + Weka
+          </button>
+        </div>
+      ) : (
+      /* Stories Carousel with smooth touch scrolling */
       <div className="relative group/carousel">
         {/* Left Scroll Arrow (Desktop only) */}
         <button
@@ -489,7 +541,7 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
                   ? () => setViewerState({ isOpen: true, initialIndex: myFirstIndex >= 0 ? myFirstIndex : 0 })
                   : onOpenCreateStatus
               }
-              className="text-[11px] font-medium text-slate-300 group-hover:text-white transition-colors truncate max-w-[68px] text-center leading-tight"
+              className="text-[11px] font-medium text-slate-300 group-hover:text-white transition-colors truncate max-w-[64px] text-center leading-tight"
             >
               Hali Yangu
             </button>
@@ -529,6 +581,7 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
           })}
         </div>
       </div>
+      )}
 
       {/* Avatar Style Chooser Modal */}
       {isStyleModalOpen && (

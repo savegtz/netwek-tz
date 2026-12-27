@@ -28,8 +28,8 @@ const SIZE_MAP: Record<string, { outer: string; inner: string; px: number }> = {
   mini: { outer: 'w-8 h-8', inner: 'w-7 h-7', px: 32 },
   sm: { outer: 'w-9 h-9', inner: 'w-7.5 h-7.5', px: 36 },
   md: { outer: 'w-12 h-12', inner: 'w-10 h-10', px: 48 },
-  story: { outer: 'w-20 h-20 sm:w-[88px] sm:h-[88px]', inner: 'w-[72px] h-[72px] sm:w-[80px] sm:h-[80px]', px: 84 },
-  'story-lg': { outer: 'w-24 h-24 sm:w-28 sm:h-28', inner: 'w-[86px] h-[86px] sm:w-[102px] sm:h-[102px]', px: 100 },
+  story: { outer: 'w-14 h-14', inner: 'w-[50px] h-[50px]', px: 56 },
+  'story-lg': { outer: 'w-20 h-20', inner: 'w-[72px] h-[72px]', px: 80 },
   lg: { outer: 'w-16 h-16', inner: 'w-14 h-14', px: 64 },
   xl: { outer: 'w-20 h-20 sm:w-24 sm:h-24', inner: 'w-18 h-18 sm:w-21 sm:h-21', px: 88 },
   '2xl': { outer: 'w-28 h-28 sm:w-32 sm:h-32', inner: 'w-24 h-24 sm:w-28 sm:h-28', px: 112 },
@@ -180,18 +180,18 @@ export const DynamicAvatar: React.FC<DynamicAvatarProps> = ({
       {/* MAIN AVATAR CONTAINER & OUTER FRAME                           */}
       {/* ============================================================== */}
       <div
-        className={`relative w-full h-full p-[2.5px] transition-all duration-300 ${
+        className={`relative w-full h-full p-[2px] transition-all duration-200 ${
           styleDef.outerRadiusClass
         } ${
           hasStory
-            ? `bg-gradient-to-tr ${ringGradient} shadow-md`
+            ? `bg-gradient-to-tr ${ringGradient}`
             : activeStyle === '3d-glass'
-            ? 'bg-white/10 backdrop-blur-md border border-white/30 shadow-lg'
+            ? 'bg-white/10 backdrop-blur-md border border-white/15'
             : activeStyle === 'polaroid'
-            ? 'bg-white dark:bg-slate-800 p-1 pb-3 shadow-lg border border-slate-200 dark:border-white/10 rotate-1'
+            ? 'bg-[#151B2B] p-1 pb-2 border border-white/10'
             : activeStyle === 'double-ring'
-            ? 'bg-gradient-to-tr from-cyan-400 to-blue-600 p-[3px] ring-2 ring-[#080B16] ring-offset-2 ring-offset-cyan-500/40'
-            : 'bg-slate-800 ring-1 ring-white/10'
+            ? 'bg-cyan-500/70 p-[2px]'
+            : 'bg-white/10'
         }`}
         style={{
           ...styleDef.customStyle,
@@ -200,7 +200,7 @@ export const DynamicAvatar: React.FC<DynamicAvatarProps> = ({
       >
         {/* Inner Border / Backdrop gap */}
         <div
-          className={`w-full h-full overflow-hidden transition-all duration-300 bg-[#080B16] flex items-center justify-center ${
+          className={`w-full h-full overflow-hidden transition-all duration-200 bg-[#080B12] flex items-center justify-center ${
             styleDef.innerRadiusClass
           }`}
           style={{

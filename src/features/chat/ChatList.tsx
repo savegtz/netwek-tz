@@ -996,7 +996,7 @@ export const ChatList: React.FC<ChatListProps> = ({
           </div>
         </div>
       ) : (
-        <div className="px-4 pt-3 pb-2 flex items-center gap-2">
+        <div className="px-4 py-2.5 flex items-center gap-2">
           {/* Search bar */}
           <div className="relative flex-1 flex items-center">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
@@ -1005,7 +1005,7 @@ export const ChatList: React.FC<ChatListProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tafuta mazungumzo au watu..."
-              className="w-full bg-[#0F1420] border border-white/[0.07] focus:border-cyan-500/60 rounded-xl pl-9 pr-8 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none transition-colors"
+              className="w-full h-10 bg-[#0F1420] border border-white/[0.07] focus:border-cyan-500/60 rounded-xl pl-9 pr-8 text-sm text-white placeholder-slate-400 focus:outline-none transition-colors"
             />
             {searchQuery && (
               <button
@@ -1024,7 +1024,7 @@ export const ChatList: React.FC<ChatListProps> = ({
             <button
               type="button"
               onClick={() => setIsListMenuOpen(!isListMenuOpen)}
-              className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border transition-colors ${
+              className={`h-10 w-10 flex items-center justify-center rounded-xl border transition-colors ${
                 isListMenuOpen
                   ? 'bg-[#151B2B] border-white/15 text-white'
                   : 'bg-[#0F1420] border-white/[0.07] hover:bg-[#151B2B] text-slate-300 hover:text-white'
@@ -1122,19 +1122,19 @@ export const ChatList: React.FC<ChatListProps> = ({
         </div>
       )}
 
-      {/* Filter Tabs — Clean segmented underline strip */}
-      <div className="px-4 flex items-center gap-4 overflow-x-auto no-scrollbar border-b border-white/[0.07]">
+      {/* Filter Tabs — Clean even underline strip */}
+      <div className="px-4 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar border-b border-white/[0.07]">
         {[
           { id: 'all', label: 'Zote' },
-          { id: 'unread', label: 'Hazijasomwa' },
+          { id: 'unread', label: 'Mpya' },
           { id: 'groups', label: 'Vikundi' },
           { id: 'favorites', label: 'Vipendwa' },
           { id: 'calls', label: `Simu${callLogs.length > 0 ? ` (${callLogs.length})` : ''}` },
           ...(lockedCount > 0
-            ? [{ id: 'locked', label: `Zilizofungwa (${lockedCount})` }]
+            ? [{ id: 'locked', label: `Fungiwa (${lockedCount})` }]
             : []),
           ...(archivedCount > 0
-            ? [{ id: 'archived', label: `Kumbukumbu (${archivedCount})` }]
+            ? [{ id: 'archived', label: `Kumb. (${archivedCount})` }]
             : []),
         ].map((tab) => {
           const isActive = activeFilter === tab.id && !activeListFilter;
@@ -1146,7 +1146,7 @@ export const ChatList: React.FC<ChatListProps> = ({
                 setActiveListFilter(null);
                 setActiveFilter(tab.id as any);
               }}
-              className={`relative py-2.5 text-xs font-medium transition-colors shrink-0 whitespace-nowrap ${
+              className={`relative py-2.5 text-[13px] font-medium transition-colors shrink-0 whitespace-nowrap ${
                 isActive
                   ? 'text-white font-semibold'
                   : 'text-slate-400 hover:text-slate-200'
@@ -1276,9 +1276,9 @@ export const ChatList: React.FC<ChatListProps> = ({
         )}
 
         {activeFilter === 'calls' ? (
-          /* Call History (Simu) Section */
-          <div className="p-4 space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06]">
+          /* Call History (Simu) — Clean flush hairline rows, zero overlapping text */
+          <div className="w-full">
+            <div className="px-4 py-3 flex items-center justify-between border-b border-white/[0.06]">
               <div>
                 <h4 className="text-sm font-semibold text-white">Rekodi za Simu</h4>
                 <p className="text-xs text-slate-400">Simu za sauti na video</p>
@@ -1288,210 +1288,180 @@ export const ChatList: React.FC<ChatListProps> = ({
                 <button
                   type="button"
                   onClick={() => callHistoryService.clearCallHistory(effectiveUser.id)}
-                  className="p-2 rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-300 transition-colors"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-rose-500/15 text-xs text-slate-400 hover:text-rose-300 transition-colors"
                   title="Futa rekodi zote za simu"
-                  aria-label="Futa rekodi zote za simu"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Futa zote</span>
                 </button>
               )}
             </div>
 
-            {/* List of Call Records */}
             {callLogs.length === 0 ? (
-              <div className="py-12 text-center text-slate-400">
-                <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-2 text-cyan-400">
-                  <Phone className="w-6 h-6 opacity-60" />
+              <div className="py-14 px-6 text-center text-slate-400">
+                <div className="w-12 h-12 rounded-2xl bg-[#0F1420] border border-white/[0.07] flex items-center justify-center mx-auto mb-3 text-cyan-400">
+                  <Phone className="w-5 h-5" />
                 </div>
-                <p className="text-xs font-bold text-white">Hakuna rekodi za simu bado</p>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-sm font-semibold text-white">Hakuna rekodi za simu bado</p>
+                <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
                   Piga simu ya sauti au video kwa marafiki zako ili zionekane hapa.
                 </p>
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="divide-y divide-white/[0.05]">
                 {callLogs.map((log) => {
                   const isMissed = log.direction === 'missed';
                   const isIncoming = log.direction === 'incoming';
+                  const statusLabel = isMissed
+                    ? 'Imekosekana'
+                    : isIncoming
+                    ? 'Iliyopokelewa'
+                    : 'Iliyopigwa';
+                  const durationLabel =
+                    log.durationSeconds > 0
+                      ? `${Math.floor(log.durationSeconds / 60)}:${(log.durationSeconds % 60)
+                          .toString()
+                          .padStart(2, '0')}`
+                      : null;
+
+                  const buildSyntheticConv = (): Conversation => {
+                    const matchedConv = propConversations?.find(
+                      (c) =>
+                        !c.isGroup &&
+                        Array.isArray(c.participants) &&
+                        c.participants.includes(log.remoteUserId)
+                    );
+                    const safeRemoteName = log.remoteUserName || 'Mtumiaji';
+                    if (matchedConv) return matchedConv;
+                    return {
+                      id: `conv_${log.remoteUserId}`,
+                      participants: [effectiveUser.id, log.remoteUserId],
+                      participantDetails: {
+                        [log.remoteUserId]: {
+                          displayName: safeRemoteName,
+                          photoURL: log.remoteUserAvatar,
+                          username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
+                        },
+                      },
+                      isGroup: false,
+                      createdAt: new Date().toISOString(),
+                      updatedAt: new Date().toISOString(),
+                    };
+                  };
+
+                  const triggerCall = (callType: 'voice' | 'video') => {
+                    if (!currentUser) {
+                      onOpenAuth?.('signup', 'Tafadhali jisajili au ingia ili kupiga simu.');
+                      return;
+                    }
+                    const safeRemoteName = log.remoteUserName || 'Mtumiaji';
+                    if (!friendshipService.areFriends(effectiveUser.id, log.remoteUserId)) {
+                      friendshipService.sendFriendRequest(effectiveUser as any, {
+                        id: log.remoteUserId,
+                        displayName: safeRemoteName,
+                        photoURL: log.remoteUserAvatar,
+                        username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
+                      });
+                      friendshipService.acceptFriendRequest(log.remoteUserId, effectiveUser.id);
+                    }
+                    onStartCall?.(callType, buildSyntheticConv());
+                  };
 
                   return (
                     <div
                       key={log.id}
-                      className="p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 hover:border-cyan-500/30 flex items-center justify-between transition-all group"
+                      className="px-4 py-3 hover:bg-white/[0.03] flex items-center gap-3 transition-colors"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        {/* Remote Avatar */}
-                        <div className="relative shrink-0">
-                          <SafeImage
-                            src={log.remoteUserAvatar}
-                            fallbackText={log.remoteUserName}
-                            fallbackGradient="from-cyan-800 to-indigo-950"
-                            alt={log.remoteUserName}
-                            className="w-11 h-11 rounded-2xl object-cover ring-1 ring-white/10"
-                          />
-                          <span
-                            className={`absolute -bottom-1 -right-1 p-0.5 rounded-full border-2 border-[#090D1A] ${
-                              isMissed
-                                ? 'bg-rose-500 text-white'
-                                : isIncoming
-                                ? 'bg-emerald-500 text-slate-950'
-                                : 'bg-cyan-500 text-slate-950'
-                            }`}
-                          >
-                            {isMissed ? (
-                              <PhoneMissed className="w-2.5 h-2.5" />
-                            ) : isIncoming ? (
-                              <PhoneIncoming className="w-2.5 h-2.5" />
-                            ) : (
-                              <PhoneOutgoing className="w-2.5 h-2.5" />
-                            )}
-                          </span>
-                        </div>
+                      {/* Clean Circular Avatar */}
+                      <div className="relative shrink-0">
+                        <SafeImage
+                          src={log.remoteUserAvatar}
+                          fallbackText={log.remoteUserName}
+                          fallbackGradient="from-cyan-800 to-slate-800"
+                          alt={log.remoteUserName}
+                          className="w-11 h-11 rounded-full object-cover"
+                        />
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full ring-2 ring-[#080B12] flex items-center justify-center ${
+                            isMissed
+                              ? 'bg-rose-500 text-white'
+                              : isIncoming
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'bg-cyan-500 text-slate-950'
+                          }`}
+                        >
+                          {isMissed ? (
+                            <PhoneMissed className="w-2.5 h-2.5" />
+                          ) : isIncoming ? (
+                            <PhoneIncoming className="w-2.5 h-2.5" />
+                          ) : (
+                            <PhoneOutgoing className="w-2.5 h-2.5" />
+                          )}
+                        </span>
+                      </div>
 
-                        {/* Details */}
-                        <div className="min-w-0">
+                      {/* Middle Text Block — Strictly contained with truncate, zero overlap */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
                           <h4
-                            className={`font-bold text-xs truncate ${
-                              isMissed ? 'text-rose-300' : 'text-white'
+                            className={`text-sm font-semibold truncate ${
+                              isMissed ? 'text-rose-400' : 'text-white'
                             }`}
                           >
                             {log.remoteUserName}
                           </h4>
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
-                            <span
-                              className={`font-semibold ${
-                                isMissed
-                                  ? 'text-rose-400'
-                                  : isIncoming
-                                  ? 'text-emerald-400'
-                                  : 'text-cyan-400'
-                              }`}
-                            >
-                              {isMissed
-                                ? 'Imekosekana'
-                                : isIncoming
-                                ? 'Iliyopokelewa'
-                                : 'Iliyopigwa'}
+                          {durationLabel && (
+                            <span className="text-[11px] font-mono tabular-nums text-cyan-400 shrink-0">
+                              {durationLabel}
                             </span>
-                            <span>•</span>
-                            <span>{log.timestamp}</span>
-                            {log.durationSeconds > 0 && (
-                              <>
-                                <span>•</span>
-                                <span className="font-mono text-cyan-300">
-                                  {Math.floor(log.durationSeconds / 60)}:
-                                  {(log.durationSeconds % 60).toString().padStart(2, '0')}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          {log.note && (
-                            <p className="text-[10px] text-slate-400 italic mt-0.5 truncate max-w-[200px]">
-                              {log.note}
-                            </p>
                           )}
                         </div>
+                        <p className="text-xs text-slate-400 truncate mt-0.5">
+                          <span
+                            className={
+                              isMissed
+                                ? 'text-rose-400/90'
+                                : isIncoming
+                                ? 'text-emerald-400/90'
+                                : 'text-slate-300'
+                            }
+                          >
+                            {statusLabel}
+                          </span>
+                          <span aria-hidden="true"> · </span>
+                          <span>{log.timestamp}</span>
+                        </p>
                       </div>
 
-                      {/* Callback buttons */}
-                      <div className="flex items-center gap-1 shrink-0 ml-2">
-                        {/* Voice callback */}
+                      {/* Compact Unboxed Action Icons */}
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
-                          onClick={() => {
-                            if (!currentUser) {
-                              onOpenAuth?.('signup', 'Tafadhali jisajili au ingia ili kupiga simu!');
-                              return;
-                            }
-                            const matchedConv = propConversations?.find(
-                              (c) => !c.isGroup && Array.isArray(c.participants) && c.participants.includes(log.remoteUserId)
-                            );
-                            const safeRemoteName = log.remoteUserName || 'Mtumiaji';
-                            const syntheticConv: Conversation = matchedConv || {
-                              id: `conv_${log.remoteUserId}`,
-                              participants: [effectiveUser.id, log.remoteUserId],
-                              participantDetails: {
-                                [log.remoteUserId]: {
-                                  displayName: safeRemoteName,
-                                  photoURL: log.remoteUserAvatar,
-                                  username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
-                                },
-                              },
-                              isGroup: false,
-                              createdAt: new Date().toISOString(),
-                              updatedAt: new Date().toISOString(),
-                            };
-
-                            if (!friendshipService.areFriends(effectiveUser.id, log.remoteUserId)) {
-                              friendshipService.sendFriendRequest(effectiveUser as any, {
-                                id: log.remoteUserId,
-                                displayName: safeRemoteName,
-                                photoURL: log.remoteUserAvatar,
-                                username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
-                              });
-                              friendshipService.acceptFriendRequest(log.remoteUserId, effectiveUser.id);
-                            }
-
-                            onStartCall?.('voice', syntheticConv);
-                          }}
-                          className="p-2.5 rounded-xl bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 transition-colors"
-                          title={`Piga simu ya sauti kwa ${log.remoteUserName || 'mtumiaji'}`}
+                          type="button"
+                          onClick={() => triggerCall('voice')}
+                          className="w-9 h-9 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-cyan-400 flex items-center justify-center transition-colors"
+                          title={`Piga sauti kwa ${log.remoteUserName || 'mtumiaji'}`}
+                          aria-label={`Piga sauti kwa ${log.remoteUserName || 'mtumiaji'}`}
                         >
-                          <Phone className="w-4 h-4" />
+                          <Phone className="w-[17px] h-[17px]" />
                         </button>
-
-                        {/* Video callback */}
                         <button
-                          onClick={() => {
-                            if (!currentUser) {
-                              onOpenAuth?.('signup', 'Tafadhali jisajili au ingia ili kupiga simu!');
-                              return;
-                            }
-                            const matchedConv = propConversations?.find(
-                              (c) => !c.isGroup && Array.isArray(c.participants) && c.participants.includes(log.remoteUserId)
-                            );
-                            const safeRemoteName = log.remoteUserName || 'Mtumiaji';
-                            const syntheticConv: Conversation = matchedConv || {
-                              id: `conv_${log.remoteUserId}`,
-                              participants: [effectiveUser.id, log.remoteUserId],
-                              participantDetails: {
-                                [log.remoteUserId]: {
-                                  displayName: safeRemoteName,
-                                  photoURL: log.remoteUserAvatar,
-                                  username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
-                                },
-                              },
-                              isGroup: false,
-                              createdAt: new Date().toISOString(),
-                              updatedAt: new Date().toISOString(),
-                            };
-
-                            if (!friendshipService.areFriends(effectiveUser.id, log.remoteUserId)) {
-                              friendshipService.sendFriendRequest(effectiveUser as any, {
-                                id: log.remoteUserId,
-                                displayName: safeRemoteName,
-                                photoURL: log.remoteUserAvatar,
-                                username: safeRemoteName.toLowerCase().replace(/\s+/g, '_'),
-                              });
-                              friendshipService.acceptFriendRequest(log.remoteUserId, effectiveUser.id);
-                            }
-
-                            onStartCall?.('video', syntheticConv);
-                          }}
-                          className="p-2.5 rounded-xl bg-white/5 hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-300 transition-colors"
-                          title={`Piga simu ya video kwa ${log.remoteUserName}`}
+                          type="button"
+                          onClick={() => triggerCall('video')}
+                          className="w-9 h-9 rounded-full hover:bg-white/[0.08] text-slate-300 hover:text-cyan-400 flex items-center justify-center transition-colors"
+                          title={`Piga video kwa ${log.remoteUserName || 'mtumiaji'}`}
+                          aria-label={`Piga video kwa ${log.remoteUserName || 'mtumiaji'}`}
                         >
-                          <Video className="w-4 h-4" />
+                          <Video className="w-[17px] h-[17px]" />
                         </button>
-
-                        {/* Delete single call record button */}
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             callHistoryService.deleteCallRecord(log.id, effectiveUser.id);
                           }}
-                          className="p-2.5 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors"
-                          title="Futa rekodi hii ya simu"
+                          className="w-9 h-9 rounded-full hover:bg-rose-500/15 text-slate-500 hover:text-rose-400 flex items-center justify-center transition-colors"
+                          title="Futa rekodi"
+                          aria-label="Futa rekodi hii ya simu"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1505,19 +1475,20 @@ export const ChatList: React.FC<ChatListProps> = ({
         ) : (
           <>
             {filteredConversations.length === 0 && matchingContacts.length === 0 ? (
-          <div className="py-10 px-4 text-center text-slate-400 text-xs flex flex-col items-center justify-center animate-in fade-in duration-300">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-cyan-500/15 via-blue-500/15 to-purple-500/15 border border-cyan-500/30 flex items-center justify-center mb-3 shadow-lg shadow-cyan-500/10">
-              <MessageSquarePlus className="w-8 h-8 text-cyan-400 animate-pulse" />
+          <div className="py-8 px-4 flex flex-col items-center text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#0F1420] border border-white/[0.08] flex items-center justify-center mb-3.5">
+              <MessageSquarePlus className="w-6 h-6 text-cyan-400" />
             </div>
-            <h4 className="font-bold text-sm text-white mb-1">
-              {searchQuery.trim() ? 'Hakuna Matokeo Yaliyopatikana' : 'Hakuna Mazungumzo Bado'}
+            <h4 className="font-semibold text-base text-white mb-1">
+              {searchQuery.trim() ? 'Hakuna matokeo' : 'Hakuna mazungumzo bado'}
             </h4>
-            <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed mb-4">
+            <p className="text-xs text-slate-400 max-w-[280px] leading-relaxed mb-5">
               {searchQuery.trim()
-                ? `Hakuna mazungumzo wala mawasiliano yanayolingana na "${searchQuery}". Jaribu jina lingine au anza chat mpya.`
-                : 'Bado hujaanza kuchati na mtu yeyote. Mazungumzo yako yataonekana hapa pindi utakapoanza kuchati.'}
+                ? `Hakuna mazungumzo yanayolingana na "${searchQuery}". Jaribu jina lingine.`
+                : 'Anza mazungumzo na marafiki au wauzaji ili yaonekane hapa.'}
             </p>
             <button
+              type="button"
               onClick={() => {
                 if (!currentUser) {
                   setGuestPromptState({
@@ -1529,30 +1500,21 @@ export const ChatList: React.FC<ChatListProps> = ({
                 }
                 onStartNewChat();
               }}
-              className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-bold text-xs shadow-lg shadow-cyan-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 mb-3"
+              className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-colors flex items-center gap-2 mb-6 active:scale-[0.98]"
             >
-              <UserPlus className="w-4 h-4 stroke-[2.5]" />
-              <span>+ Anza Kuchati Sasa</span>
+              <UserPlus className="w-4 h-4 stroke-[2.2]" />
+              <span>Anza Kuchati</span>
             </button>
 
-            {!currentUser && onOpenOnboarding && (
-              <button
-                type="button"
-                onClick={onOpenOnboarding}
-                className="mb-4 text-xs font-semibold text-cyan-400 hover:text-cyan-300 underline underline-offset-4 transition-colors"
-              >
-                Tazama Muonekano wa Mwanzo (Onboarding)
-              </button>
-            )}
-
-            {/* Quick contact suggestion chips */}
+            {/* Clean suggested contacts list */}
             {!searchQuery.trim() && (
-              <div className="w-full max-w-xs text-left bg-white/[0.03] border border-white/5 rounded-2xl p-3 shadow-inner">
-                <p className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-cyan-400" />
-                  <span>Marafiki Unaoweza Kuchati Nao:</span>
-                </p>
-                <div className="space-y-2">
+              <div className="w-full max-w-sm text-left bg-[#0F1420] border border-white/[0.07] rounded-2xl overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-white/[0.06]">
+                  <p className="text-xs font-semibold text-slate-300">
+                    Watu unaoweza kuchati nao
+                  </p>
+                </div>
+                <div className="divide-y divide-white/[0.05]">
                   {directoryUsers
                     .filter((c) => {
                       if (!c || userService.isUserDeleted(c)) return false;
@@ -1565,7 +1527,7 @@ export const ChatList: React.FC<ChatListProps> = ({
                       const hasEmail = Boolean(c.email && c.email.trim());
                       return hasName || hasUsername || hasEmail;
                     })
-                    .slice(0, 3)
+                    .slice(0, 4)
                     .map((contact) => {
                       const isSavegamour =
                         contact.id === 'FCXkMkn1moZ5Vd8SR1IZuXJL' ||
@@ -1576,7 +1538,7 @@ export const ChatList: React.FC<ChatListProps> = ({
                         contact.email?.toLowerCase() === 'amytzee@gmail.com';
 
                       const resolvedName = isAdmin
-                        ? 'Amytzee (Admin)'
+                        ? 'Amytzee'
                         : isSavegamour
                         ? 'Savegamour'
                         : contact.displayName && contact.displayName.trim() !== 'Mtumiaji'
@@ -1597,22 +1559,23 @@ export const ChatList: React.FC<ChatListProps> = ({
                       return (
                         <div
                           key={contact.id}
-                          className="flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-white/5 transition-colors"
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-white/[0.03] transition-colors"
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-3 min-w-0">
                             <SafeImage
                               src={contact.photoURL}
                               fallbackText={resolvedName}
-                              fallbackGradient="from-cyan-800 to-indigo-900"
+                              fallbackGradient="from-cyan-800 to-slate-800"
                               alt={resolvedName}
-                              className="w-7 h-7 rounded-lg object-cover ring-1 ring-white/10"
+                              className="w-9 h-9 rounded-full object-cover shrink-0"
                             />
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-white truncate">{resolvedName}</p>
-                              <p className="text-[9px] text-slate-400 truncate">@{resolvedUsername}</p>
+                              <p className="text-sm font-medium text-white truncate">{resolvedName}</p>
+                              <p className="text-xs text-slate-400 truncate">@{resolvedUsername}</p>
                             </div>
                           </div>
                           <button
+                            type="button"
                             onClick={() => {
                               if (!currentUser) {
                                 setGuestPromptState({
@@ -1635,7 +1598,7 @@ export const ChatList: React.FC<ChatListProps> = ({
                                 onStartNewChat();
                               }
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 text-[10px] font-bold transition-all shrink-0 active:scale-95"
+                            className="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 text-xs font-semibold transition-colors shrink-0"
                           >
                             Chat
                           </button>
@@ -2049,9 +2012,10 @@ export const ChatList: React.FC<ChatListProps> = ({
         )}
       </div>
 
-      {/* Floating Action Button (FAB) at bottom right: Anza Chat Mpya */}
-      {!isSelectionMode && (
+      {/* Floating Action Button (FAB) — Only shown when viewing existing chats so it never covers buttons */}
+      {!isSelectionMode && activeFilter !== 'calls' && filteredConversations.length > 0 && (
         <button
+          type="button"
           onClick={() => {
             if (!currentUser) {
               setGuestPromptState({
@@ -2063,11 +2027,11 @@ export const ChatList: React.FC<ChatListProps> = ({
             }
             onStartNewChat();
           }}
-          className="fixed sm:absolute bottom-20 md:bottom-6 right-4 w-12 h-12 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 active:scale-95 transition-all z-30 flex items-center justify-center group"
-          title="Anza Mazungumzo Mapya (New Chat)"
-          aria-label="New Chat"
+          className="fixed md:absolute bottom-[74px] md:bottom-5 right-4 w-12 h-12 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20 active:scale-95 transition-all z-30 flex items-center justify-center"
+          title="Anza Mazungumzo Mapya"
+          aria-label="Ujumbe Mpya"
         >
-          <MessageSquarePlus className="w-5 h-5 stroke-[2.5]" />
+          <MessageSquarePlus className="w-5 h-5 stroke-[2.2]" />
         </button>
       )}
 
