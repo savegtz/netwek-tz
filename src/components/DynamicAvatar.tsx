@@ -28,7 +28,7 @@ const SIZE_MAP: Record<string, { outer: string; inner: string; px: number }> = {
   mini: { outer: 'w-8 h-8', inner: 'w-7 h-7', px: 32 },
   sm: { outer: 'w-9 h-9', inner: 'w-7.5 h-7.5', px: 36 },
   md: { outer: 'w-12 h-12', inner: 'w-10 h-10', px: 48 },
-  story: { outer: 'w-14 h-14', inner: 'w-[50px] h-[50px]', px: 56 },
+  story: { outer: 'w-12 h-12 sm:w-14 sm:h-14', inner: 'w-[42px] h-[42px] sm:w-[50px] sm:h-[50px]', px: 48 },
   'story-lg': { outer: 'w-20 h-20', inner: 'w-[72px] h-[72px]', px: 80 },
   lg: { outer: 'w-16 h-16', inner: 'w-14 h-14', px: 64 },
   xl: { outer: 'w-20 h-20 sm:w-24 sm:h-24', inner: 'w-18 h-18 sm:w-21 sm:h-21', px: 88 },

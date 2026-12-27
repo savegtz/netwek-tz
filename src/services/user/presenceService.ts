@@ -1,6 +1,7 @@
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { UserProfile } from '../../types';
+import { userService } from './userService';
 
 /**
  * Presence Service for accurate, real-time online/offline status.
@@ -91,11 +92,26 @@ class PresenceServiceImpl {
     return 'Hayupo mtandaoni';
   }
 
+  private isValidHeartbeatId(userId?: string | null): userId is string {
+    if (!userId) return false;
+    const clean = userId.trim();
+    if (
+      !clean ||
+      clean === 'guest' ||
+      clean === 'guest_user' ||
+      clean === 'current_user_id' ||
+      userService.isIdentifierDeleted(clean)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
   /**
    * Starts sending real-time heartbeats to Firestore for the currently logged in user.
    */
   public startHeartbeat(userId: string) {
-    if (!userId || userId === 'guest') return;
+    if (!this.isValidHeartbeatId(userId)) return;
 
     if (this.currentActiveUserId === userId && this.heartbeatInterval) {
       return;
@@ -105,16 +121,13 @@ class PresenceServiceImpl {
     this.currentActiveUserId = userId;
 
     const ping = async () => {
+      if (!this.isValidHeartbeatId(userId)) return;
       try {
-        await setDoc(
-          doc(db, 'users', userId),
-          {
-            isOnline: true,
-            lastActiveAt: Date.now(),
-            lastSeen: 'Sasa hivi',
-          },
-          { merge: true }
-        );
+        await updateDoc(doc(db, 'users', userId), {
+          isOnline: true,
+          lastActiveAt: Date.now(),
+          lastSeen: 'Sasa hivi',
+        });
       } catch (err) {
         console.warn('Heartbeat notice:', err);
       }
@@ -133,17 +146,13 @@ class PresenceServiceImpl {
   }
 
   private handleBeforeUnload = () => {
-    if (this.currentActiveUserId) {
+    if (this.isValidHeartbeatId(this.currentActiveUserId)) {
       try {
-        setDoc(
-          doc(db, 'users', this.currentActiveUserId),
-          {
-            isOnline: false,
-            lastActiveAt: Date.now(),
-            lastSeen: 'Muda mfupi uliopita',
-          },
-          { merge: true }
-        );
+        updateDoc(doc(db, 'users', this.currentActiveUserId), {
+          isOnline: false,
+          lastActiveAt: Date.now(),
+          lastSeen: 'Muda mfupi uliopita',
+        }).catch(() => {});
       } catch (_) {}
     }
   };
@@ -163,17 +172,13 @@ class PresenceServiceImpl {
       window.removeEventListener('beforeunload', this.handleBeforeUnload);
     }
 
-    if (idToStop && idToStop !== 'guest') {
+    if (this.isValidHeartbeatId(idToStop)) {
       try {
-        setDoc(
-          doc(db, 'users', idToStop),
-          {
-            isOnline: false,
-            lastActiveAt: Date.now(),
-            lastSeen: 'Muda mfupi uliopita',
-          },
-          { merge: true }
-        );
+        updateDoc(doc(db, 'users', idToStop), {
+          isOnline: false,
+          lastActiveAt: Date.now(),
+          lastSeen: 'Muda mfupi uliopita',
+        }).catch(() => {});
       } catch (err) {
         console.warn('Stop heartbeat notice:', err);
       }

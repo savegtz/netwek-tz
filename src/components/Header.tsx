@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
   const realBalance = Number(currentUser?.walletBalance ?? 0);
 
   return (
-    <header className="shrink-0 z-40 h-14 bg-[#080B12]/95 dark:bg-[#080B12]/95 backdrop-blur-md border-b border-white/[0.07] px-4 sm:px-6 flex items-center justify-between gap-4 pt-safe">
+    <header className="shrink-0 z-40 h-12 md:h-14 bg-[#080B12]/95 dark:bg-[#080B12]/95 backdrop-blur-md border-b border-white/[0.07] px-3.5 sm:px-6 flex items-center justify-between gap-3 pt-safe">
       {/* Zone 1: Clean single-line brand wordmark or back navigation */}
       <div className="flex items-center shrink-0">
         {isSubService ? (
@@ -140,13 +140,13 @@ export const Header: React.FC<HeaderProps> = ({
         })}
       </nav>
 
-      {/* Zone 3: Minimal functional actions */}
+      {/* Zone 3: Minimal functional actions (uniform crisp sizing) */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {isUserAdmin(currentUser) && (
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="hidden sm:flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            className="hidden sm:flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
             title="Jopo la Utawala"
           >
             <Shield className="w-3.5 h-3.5" />
@@ -157,24 +157,24 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onOpenAI}
-          className="flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 rounded-lg hover:bg-white/[0.06] text-slate-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+          className="flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:px-2.5 rounded-lg hover:bg-white/[0.06] text-slate-200 hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
           title="Zenia AI"
           aria-label="Fungua Zenia AI"
         >
-          <Sparkles className="w-4 h-4 text-cyan-400" />
+          <Sparkles className="w-[18px] h-[18px] text-cyan-400" />
           <span className="hidden sm:inline">AI</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenNotifications}
-          className="relative min-h-[36px] min-w-[36px] rounded-lg hover:bg-white/[0.06] text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
+          className="relative w-8 h-8 rounded-lg hover:bg-white/[0.06] text-slate-300 hover:text-white flex items-center justify-center transition-colors shrink-0"
           title="Taarifa"
           aria-label="Taarifa"
         >
           <Bell className="w-[18px] h-[18px]" />
           {unreadNotificationsCount > 0 && (
-            <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums">
+            <span className="absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-[9px] font-bold text-white flex items-center justify-center tabular-nums">
               {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
             </span>
           )}
@@ -186,7 +186,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setIsMenuOpen((v) => !v)}
-              className={`min-h-[36px] min-w-[36px] p-0.5 rounded-full transition-all flex items-center justify-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+              className={`w-8 h-8 rounded-full transition-all flex items-center justify-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                 isMenuOpen ? 'ring-2 ring-cyan-400/70' : 'hover:ring-2 hover:ring-white/20'
               }`}
               title="Wasifu na mipangilio"
@@ -197,14 +197,14 @@ export const Header: React.FC<HeaderProps> = ({
                 fallbackText={currentUser.displayName}
                 fallbackGradient="from-cyan-700 to-blue-800"
                 alt={currentUser.displayName}
-                className="w-8 h-8 rounded-full object-cover"
+                className="w-7 h-7 rounded-full object-cover"
               />
             </button>
           ) : (
             <button
               type="button"
               onClick={onOpenAuth}
-              className="flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
             >
               <LogIn className="w-3.5 h-3.5" />
               <span>Ingia</span>

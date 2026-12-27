@@ -1105,7 +1105,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {/* ============================================================== */}
       {/* 1. COVER BANNER (CLEAN, ELEGANT BACKDROP WITH CAMERA ACTION)   */}
       {/* ============================================================== */}
-      <div className="relative w-full h-44 sm:h-56 md:h-64 bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 shrink-0 z-0 overflow-hidden">
+      <div className="relative w-full h-44 sm:h-56 md:h-64 bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 shrink-0">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <SafeImage
             src={coverPhoto}
@@ -1137,7 +1137,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
 
         {/* Floating Controls at Top Right of Cover (Theme Toggle & 3-Dots Options) */}
-        <div className="absolute top-3 right-3 sm:right-6 flex items-center gap-2 z-10 pointer-events-auto">
+        <div className="absolute top-3 right-3 sm:right-6 flex items-center gap-2 z-40 pointer-events-auto">
           {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
@@ -1166,7 +1166,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {/* Dropdown Menu ya Vidoti (Theme-aware) */}
             {isOptionsMenuOpen && (
               <div
-                className={`absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-24px)] ${
+                className={`absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-100px)] overflow-y-auto ${
                   isDark
                     ? 'bg-[#0E1326]/98 border-white/15 text-white'
                     : 'bg-white border-slate-200 text-slate-900 shadow-2xl'
@@ -1231,7 +1231,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     <div>
                       <span className="font-semibold block">Pochi ya Zenia</span>
                       <span className="text-[10px] text-emerald-500 font-mono font-medium">
-                        TZS {(currentUser.walletBalance || 120000).toLocaleString()}
+                        TZS {(currentUser.walletBalance ?? 0).toLocaleString()}
                       </span>
                     </div>
                   </div>

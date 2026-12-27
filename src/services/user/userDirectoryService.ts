@@ -11,13 +11,25 @@ import aminaAvatar from '../../assets/images/amina_avatar_1790280951312.jpg';
  * Prevents multiple registrations, dual accounts, and conflicting IDs for the same person
  * by merging entries sharing the same email, normalized username, or normalized ID.
  */
+/**
+ * Detects blank "ghost" user documents (e.g. created by old presence-only writes
+ * or incomplete registrations) that have no real displayName, username, or email.
+ */
+export function isGhostUserRecord(user?: Partial<UserProfile> | null): boolean {
+  if (!user) return true;
+  const email = (user.email || '').trim();
+  const displayName = (user.displayName || '').trim();
+  const username = (user.username || '').replace(/^@+/, '').trim();
+  return !email && !displayName && !username;
+}
+
 export function deduplicateUsers(users: UserProfile[]): UserProfile[] {
   if (!Array.isArray(users)) return [];
 
   const result: UserProfile[] = [];
 
   for (const user of users) {
-    if (!user || userService.isUserDeleted(user)) continue;
+    if (!user || isGhostUserRecord(user) || userService.isUserDeleted(user)) continue;
 
     const emailKey = user.email ? user.email.trim().toLowerCase() : '';
     const usernameKey = user.username
@@ -425,6 +437,18 @@ class UserDirectoryServiceImpl {
                 rawEmail === 'amytzee@gmail.com' ||
                 docSnap.id === 'current_user_id';
 
+              // Skip blank ghost documents (e.g. presence-only records with no identity fields)
+              if (
+                !isAdmin &&
+                docSnap.id !== SAVEGAMOUR_CANONICAL_ID &&
+                docSnap.id !== 'FCXkMkn1moZ5Vd8SR1IZuXJL' &&
+                !rawEmail &&
+                !rawDisplayName &&
+                !rawUsername.replace(/^@+/, '')
+              ) {
+                return;
+              }
+
               // Identify if this is the second registered Firebase Auth account (savegamour@gmail.com)
               const isSavegamour =
                 docSnap.id === SAVEGAMOUR_CANONICAL_ID ||
@@ -684,6 +708,18 @@ class UserDirectoryServiceImpl {
 
       const idsToDelete = new Set<string>();
 
+      // Flag blank ghost documents (no email, no displayName, no username) for deletion
+      allDocs.forEach((item) => {
+        if (
+          item.id !== PRIMARY_ADMIN_PROFILE.id &&
+          item.id !== SAVEGAMOUR_CANONICAL_ID &&
+          item.id !== 'FCXkMkn1moZ5Vd8SR1IZuXJL' &&
+          isGhostUserRecord(item.data)
+        ) {
+          idsToDelete.add(item.id);
+        }
+      });
+
       const checkGroup = (group: { id: string; data: UserProfile }[]) => {
         if (group.length <= 1) return;
         // Sort: best account first
@@ -774,7 +810,8 @@ class UserDirectoryServiceImpl {
 
         const isDemo =
           !isProtectedUser &&
-          (demoUserIds.has(d.id) ||
+          (isGhostUserRecord(u) ||
+            demoUserIds.has(d.id) ||
             demoEmails.has(email) ||
             email.endsWith('@zenia.social') ||
             (d.id.startsWith('user_') && email.endsWith('@zenia.app')));
@@ -881,15 +918,27 @@ class UserDirectoryServiceImpl {
         }
       }
 
-      // Re-fetch users
+      // Re-fetch users (also delete any blank ghost docs found)
       const freshSnap = await getDocs(collection(db, 'users'));
       const list: UserProfile[] = [];
-      freshSnap.forEach((d) => {
+      for (const d of freshSnap.docs) {
         const data = d.data() as UserProfile;
+        if (
+          d.id !== PRIMARY_ADMIN_PROFILE.id &&
+          d.id !== SAVEGAMOUR_CANONICAL_ID &&
+          d.id !== 'FCXkMkn1moZ5Vd8SR1IZuXJL' &&
+          isGhostUserRecord(data)
+        ) {
+          try {
+            await deleteDoc(doc(db, 'users', d.id));
+            syncedCount++;
+          } catch {}
+          continue;
+        }
         if (!data.email?.endsWith('@zenia.social') && !d.id.startsWith('user_')) {
           list.push({ ...data, id: d.id });
         }
-      });
+      }
 
       this.users = deduplicateUsers([PRIMARY_ADMIN_PROFILE, ...list]);
       try {

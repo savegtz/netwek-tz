@@ -996,22 +996,22 @@ export const ChatList: React.FC<ChatListProps> = ({
           </div>
         </div>
       ) : (
-        <div className="px-4 py-2.5 flex items-center gap-2">
-          {/* Search bar */}
+        <div className="px-3.5 pt-2 pb-1 flex items-center gap-1.5">
+          {/* Compact Search bar */}
           <div className="relative flex-1 flex items-center">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tafuta mazungumzo au watu..."
-              className="w-full h-10 bg-[#0F1420] border border-white/[0.07] focus:border-cyan-500/60 rounded-xl pl-9 pr-8 text-sm text-white placeholder-slate-400 focus:outline-none transition-colors"
+              placeholder="Tafuta mazungumzo..."
+              className="w-full h-9 bg-[#0F1420] border border-white/[0.07] focus:border-cyan-500/60 rounded-xl pl-8 pr-8 text-[13px] text-white placeholder-slate-400 focus:outline-none transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-white"
+                className="absolute right-2 p-1 rounded-full text-slate-400 hover:text-white"
                 title="Futa utafutaji"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1019,20 +1019,20 @@ export const ChatList: React.FC<ChatListProps> = ({
             )}
           </div>
 
-          {/* Chat Management Menu Button */}
+          {/* Chat Management Menu Button (clean unboxed icon) */}
           <div className="relative shrink-0" ref={listMenuRef}>
             <button
               type="button"
               onClick={() => setIsListMenuOpen(!isListMenuOpen)}
-              className={`h-10 w-10 flex items-center justify-center rounded-xl border transition-colors ${
+              className={`h-8 w-8 flex items-center justify-center rounded-lg transition-colors ${
                 isListMenuOpen
-                  ? 'bg-[#151B2B] border-white/15 text-white'
-                  : 'bg-[#0F1420] border-white/[0.07] hover:bg-[#151B2B] text-slate-300 hover:text-white'
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
               }`}
               title="Chaguzi"
               aria-label="Chaguzi za mazungumzo"
             >
-              <MoreVertical className="w-4 h-4" />
+              <MoreVertical className="w-[18px] h-[18px]" />
             </button>
 
             {isListMenuOpen && (
@@ -1122,8 +1122,8 @@ export const ChatList: React.FC<ChatListProps> = ({
         </div>
       )}
 
-      {/* Filter Tabs — Clean even underline strip */}
-      <div className="px-4 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar border-b border-white/[0.07]">
+      {/* Filter Tabs — Clean compact underline strip */}
+      <div className="px-3.5 flex items-center justify-between gap-2.5 overflow-x-auto no-scrollbar border-b border-white/[0.07]">
         {[
           { id: 'all', label: 'Zote' },
           { id: 'unread', label: 'Mpya' },
@@ -1146,7 +1146,7 @@ export const ChatList: React.FC<ChatListProps> = ({
                 setActiveListFilter(null);
                 setActiveFilter(tab.id as any);
               }}
-              className={`relative py-2.5 text-[13px] font-medium transition-colors shrink-0 whitespace-nowrap ${
+              className={`relative py-2 text-[12.5px] font-medium transition-colors shrink-0 whitespace-nowrap ${
                 isActive
                   ? 'text-white font-semibold'
                   : 'text-slate-400 hover:text-slate-200'

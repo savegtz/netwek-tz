@@ -411,7 +411,7 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
   };
 
   return (
-    <div className="pt-2.5 pb-2.5 px-4 border-b border-white/[0.07] select-none bg-[#080B12]">
+    <div className="py-2 px-3.5 border-b border-white/[0.06] select-none bg-[#080B12]">
       {/* Stories / Status Carousel with smooth touch scrolling */}
       <div className="relative group/carousel">
         {/* Left Scroll Arrow (Desktop only) */}
@@ -441,11 +441,11 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
         {/* Stories Row */}
         <div
           ref={scrollRef}
-          className="flex items-center gap-3.5 overflow-x-auto no-scrollbar scroll-smooth overscroll-x-contain"
+          className="flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth overscroll-x-contain"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {/* 1. MY STORY AVATAR (Always visible as the circular Status spot) */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0 group">
+          <div className="flex flex-col items-center gap-1 shrink-0 group">
             <div className="relative">
               <button
                 type="button"
@@ -477,11 +477,11 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
               <button
                 type="button"
                 onClick={onOpenCreateStatus}
-                className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center justify-center ring-2 ring-[#080B12] transition-colors z-30"
+                className="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center justify-center ring-2 ring-[#080B12] transition-colors z-30"
                 title="Weka Hali Mpya"
                 aria-label="Weka Hali Mpya"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                <Plus className="w-3 h-3 stroke-[3]" />
               </button>
             </div>
 
@@ -492,33 +492,33 @@ export const ChatListStatusRow: React.FC<ChatListStatusRowProps> = ({
                   ? () => setViewerState({ isOpen: true, initialIndex: myFirstIndex >= 0 ? myFirstIndex : 0 })
                   : onOpenCreateStatus
               }
-              className="text-[11px] font-medium text-slate-300 group-hover:text-white transition-colors truncate max-w-[68px] text-center leading-tight"
+              className="text-[10.5px] font-medium text-slate-300 group-hover:text-white transition-colors truncate max-w-[60px] text-center leading-none"
             >
               Hali Yangu
             </button>
           </div>
 
-          {/* 2. CONTACT / COMMUNITY STORY AVATARS OR BALANCED STATUS PROMPT */}
+          {/* 2. CONTACT / COMMUNITY STORY AVATARS OR COMPACT STATUS PROMPT */}
           {groupedAuthors.length === 0 ? (
             <button
               type="button"
               onClick={onOpenCreateStatus}
-              className="flex-1 min-w-0 flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#0F1420] hover:bg-[#151B2B] border border-dashed border-white/[0.12] hover:border-cyan-500/40 text-left transition-colors active:scale-[0.99] -mt-4"
+              className="flex-1 min-w-0 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[#0F1420] hover:bg-[#151B2B] border border-white/[0.07] hover:border-cyan-500/35 text-left transition-colors active:scale-[0.99]"
             >
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-white truncate">
+                <p className="text-[12.5px] font-semibold text-white truncate leading-tight">
                   {myStories.length > 0
-                    ? `Hali ${myStories.length} zipo hewani`
-                    : 'Status (Hali ya saa 24)'}
+                    ? `Hali ${myStories.length} hewani`
+                    : 'Hali ya saa 24'}
                 </p>
-                <p className="text-[11.5px] text-slate-400 truncate mt-0.5">
+                <p className="text-[11px] text-slate-400 truncate leading-tight mt-0.5">
                   {myStories.length > 0
-                    ? 'Gusa kuongeza picha au ujumbe mpya'
-                    : 'Weka picha, video au ujumbe kwa marafiki'}
+                    ? 'Ongeza picha au ujumbe'
+                    : 'Picha, video au ujumbe'}
                 </p>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-cyan-500/15 text-cyan-300 text-xs font-semibold whitespace-nowrap">
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 text-[11px] font-semibold whitespace-nowrap">
+                <Plus className="w-3 h-3 stroke-[2.5]" />
                 Weka
               </span>
             </button>

@@ -518,7 +518,12 @@ export const AdminDevPanel: React.FC<AdminDevPanelProps> = ({
     userService.deleteUser(userToDelete.id, userToDelete.username);
 
     setUsersList((prev) => {
-      const updated = prev.filter((u) => u.id !== userToDelete.id && u.username !== userToDelete.username);
+      const targetUname = (userToDelete.username || '').trim().toLowerCase();
+      const updated = prev.filter(
+        (u) =>
+          u.id !== userToDelete.id &&
+          (!targetUname || (u.username || '').trim().toLowerCase() !== targetUname)
+      );
       try {
         localStorage.setItem('zenia_admin_users_list', JSON.stringify(updated));
       } catch {}
