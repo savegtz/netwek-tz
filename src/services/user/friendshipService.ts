@@ -181,6 +181,25 @@ function getRelTimestamp(rel?: FriendRelationship | null): number {
   return Number.isNaN(ts) ? 0 : ts;
 }
 
+/**
+ * Recursively remove undefined values because Cloud Firestore setDoc() throws on undefined fields.
+ */
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const clean: Record<string, any> = {};
+    Object.entries(value as Record<string, any>).forEach(([k, v]) => {
+      if (v !== undefined) {
+        clean[k] = stripUndefined(v);
+      }
+    });
+    return clean as T;
+  }
+  return value;
+}
+
 class FriendshipServiceImpl {
   private listeners: Set<() => void> = new Set();
   private relationships: Record<string, FriendRelationship> = {};
@@ -658,9 +677,9 @@ class FriendshipServiceImpl {
       if (this.matchesParty(receiver.id, existingSender.id, existingSender.details)) {
         return this.acceptFriendRequest(sender.id, receiver.id);
       }
-      // Already pending from this sender — do not create duplicate docs/notifications
-      if (this.matchesParty(sender.id, existingSender.id, existingSender.details)) {
-        return true;
+      // Already pending from this sender — fall through to idempotently ensure Firestore has both doc & notification
+      if (!this.matchesParty(sender.id, existingSender.id, existingSender.details)) {
+        return false;
       }
     }
 
@@ -671,7 +690,7 @@ class FriendshipServiceImpl {
     );
     const nowIso = new Date().toISOString();
 
-    const updatedRel: FriendRelationship = {
+    const updatedRel: FriendRelationship = stripUndefined({
       id: relId,
       userA: sender.id,
       userB: receiver.id,
@@ -682,54 +701,66 @@ class FriendshipServiceImpl {
         displayName: sender.displayName || 'Mwanachama wa Zenia',
         photoURL: sender.photoURL || '',
         username: sender.username || senderHints.username || '',
-        email: resolvedSenderEmail || undefined,
+        email: resolvedSenderEmail || '',
       },
       receiverDetails: {
         id: receiver.id,
         displayName: receiver.displayName || 'Mwanachama wa Zenia',
         photoURL: receiver.photoURL || '',
         username: receiver.username || receiverHints.username || '',
-        email: resolvedReceiverEmail || undefined,
+        email: resolvedReceiverEmail || '',
       },
-      createdAt: nowIso,
+      createdAt: existing?.createdAt || nowIso,
       updatedAt: nowIso,
-    };
+    });
 
+    const previousRel = this.relationships[relId];
     // Instant local UI state update
     this.relationships[relId] = updatedRel;
     this.saveToStorage(this.relationships);
     this.notifyListeners();
 
-    // Write to Firestore in real time
+    // Write to Firestore in real time (no undefined values anywhere!)
     try {
       await setDoc(doc(db, 'friendships', relId), updatedRel);
 
       // Deterministic notification ID guarantees at most ONE request notification per pair
       const notifId = `notif_freq_${sanitizeDocId(pairKey)}`;
-      await setDoc(doc(db, 'notifications', notifId), {
-        id: notifId,
-        userId: receiver.id,
-        recipientEmail: resolvedReceiverEmail || '',
-        senderId: sender.id,
-        senderEmail: resolvedSenderEmail || '',
-        title: 'Ombi Jipya la Urafiki',
-        message: `${sender.displayName} (@${sender.username || 'user'}) amekutumia ombi la urafiki kwenye Zenia.`,
-        type: 'follow',
-        read: false,
-        avatar: sender.photoURL || '',
-        data: {
+      await setDoc(
+        doc(db, 'notifications', notifId),
+        stripUndefined({
+          id: notifId,
+          userId: receiver.id,
+          recipientEmail: resolvedReceiverEmail || '',
           senderId: sender.id,
           senderEmail: resolvedSenderEmail || '',
-          friendshipId: relId,
-          kind: 'friend_request',
-        },
-        createdAt: nowIso,
-      });
+          title: 'Ombi Jipya la Urafiki',
+          message: `${sender.displayName} (@${sender.username || 'user'}) amekutumia ombi la urafiki kwenye Zenia.`,
+          type: 'follow',
+          read: false,
+          avatar: sender.photoURL || '',
+          data: {
+            senderId: sender.id,
+            senderEmail: resolvedSenderEmail || '',
+            friendshipId: relId,
+            kind: 'friend_request',
+          },
+          createdAt: nowIso,
+        })
+      );
+      return true;
     } catch (err) {
-      console.warn('Firestore write warning in sendFriendRequest:', err);
+      console.error('Firestore write error in sendFriendRequest:', err);
+      // Roll back optimistic local state so UI never pretends a failed write succeeded
+      if (previousRel) {
+        this.relationships[relId] = previousRel;
+      } else {
+        delete this.relationships[relId];
+      }
+      this.saveToStorage(this.relationships);
+      this.notifyListeners();
+      return false;
     }
-
-    return true;
   }
 
   /**
@@ -800,7 +831,7 @@ class FriendshipServiceImpl {
     this.notifyListeners();
 
     try {
-      await setDoc(doc(db, 'friendships', relId), updatedRel, { merge: true });
+      await setDoc(doc(db, 'friendships', relId), stripUndefined(updatedRel), { merge: true });
 
       // Remove any duplicate older friendship docs for the same pair
       await Promise.all(

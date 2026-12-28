@@ -575,14 +575,18 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         /* State 4: Not Friends -> Send Friend Request (Follow) */
                         <div className="flex items-center justify-between gap-2">
                           <button
-                            onClick={() => {
+                            onClick={async () => {
                               if (!currentUser || effectiveCurrentUserId === 'guest') {
                                 showToast('Tafadhali ingia au jisajili kwanza ili kuomba urafiki.');
                                 return;
                               }
                               const me = currentUser;
-                              friendshipService.sendFriendRequest(me as any, person);
-                              showToast(`Ombi la urafiki limetumwa kwa ${person.displayName}! Atakapokubali mtaanza kuchati na kupigiana simu.`);
+                              const ok = await friendshipService.sendFriendRequest(me as any, person);
+                              showToast(
+                                ok
+                                  ? `Ombi la urafiki limetumwa kwa ${person.displayName}! Atakapokubali mtaanza kuchati na kupigiana simu.`
+                                  : `Imeshindikana kutuma ombi la urafiki kwa ${person.displayName}. Tafadhali jaribu tena.`
+                              );
                             }}
                             className="flex-1 py-1.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-400/40 font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm"
                           >

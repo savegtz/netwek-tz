@@ -898,7 +898,7 @@ export default function App() {
                 : isSavegamour
                 ? 'savegamour'
                 : (user.displayName || user.email?.split('@')[0] || 'user').toLowerCase().replace(/[^a-z0-9_]/g, '_'),
-              photoURL: user.photoURL || undefined,
+              photoURL: user.photoURL || '',
               accountType: isAdmin ? 'creator' : 'personal',
               verified: isAdmin ? true : false,
               followersCount: 0,

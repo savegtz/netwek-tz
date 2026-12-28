@@ -687,8 +687,15 @@ class UserDirectoryServiceImpl {
           const rId = r.receiverDetails?.id || (r.userA === sId ? r.userB : r.userA) || '';
           const rEmail = (r.receiverDetails?.email || '').trim().toLowerCase();
 
-          const senderValid = validIds.has(sId) || (sEmail && validEmails.has(sEmail));
-          const receiverValid = validIds.has(rId) || (rEmail && validEmails.has(rEmail));
+          const isKnownRealId = (id: string) =>
+            id === PRIMARY_ADMIN_PROFILE.id ||
+            id === 'current_user_id' ||
+            id === 'FCXkMkn1moZ5Vd8SR1IZuXJL' ||
+            id === SAVEGAMOUR_CANONICAL_ID ||
+            id.includes('FCXkMkn1mo');
+
+          const senderValid = validIds.has(sId) || isKnownRealId(sId) || (sEmail && validEmails.has(sEmail));
+          const receiverValid = validIds.has(rId) || isKnownRealId(rId) || (rEmail && validEmails.has(rEmail));
 
           if (!senderValid || !receiverValid) {
             await deleteDoc(doc(db, 'friendships', rDoc.id)).catch(() => {});
